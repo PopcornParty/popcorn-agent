@@ -168,12 +168,19 @@ const server = http.createServer(async (req,res) => {
   if (req.method !== 'POST' || !['/api/agent','/api/apply'].includes(req.url)) return json(res,404,{error:'Not found'});
   const origin = req.headers.origin;
   if (origin) {
-    let localOrigin = false;
+    let allowedOrigin = false;
     try {
       const parsed = new URL(origin);
-      localOrigin = parsed.protocol === 'http:' && parsed.port === '5173' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+      const localOrigin = parsed.protocol === 'http:' && parsed.port === '5173' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+      const forwardedHost = req.headers['x-forwarded-host'];
+      const forwardedProto = req.headers['x-forwarded-proto'];
+      const codespacesOrigin = typeof forwardedHost === 'string'
+        && /^[a-z0-9-]+-5173\\.app\\.github\\.dev$/i.test(forwardedHost)
+        && forwardedProto === 'https'
+        && origin === 'https://' + forwardedHost;
+      allowedOrigin = localOrigin || codespacesOrigin;
     } catch {}
-    if (!localOrigin) return json(res,403,{error:'Requests from other origins are not allowed.'});
+    if (!allowedOrigin) return json(res,403,{error:'Requests from other origins are not allowed.'});
   }
   try {
     const input = await readBody(req);
