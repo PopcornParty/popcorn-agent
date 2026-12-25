@@ -4,7 +4,10 @@ const state = {
   repo: '',
   connected: false,
   busy: false,
-  token: '',
+  sessionId: '',
+  flowId: '',
+  githubLogin: '',
+  repositories: [],
   provider: 'openai-compatible',
   endpoint: '',
   model: '',
@@ -72,7 +75,7 @@ function settingsView() {
   return `
     <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub access and model credentials are held in this tab and sent only when a task runs. The local engine does not persist them.</p>
       <div class="settings-grid">
-        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub repository</h3></div><span class="badge">GITHUB API</span></div><label>Repository</label><input id="repo-input" placeholder="PopcornParty/your-repository" value="${esc(state.repo)}"><label>Personal access token</label><input id="github-token" type="password" autocomplete="off" placeholder="ghp_… (session only)"><p class="field-help">Use a fine-grained token limited to this repository. Contents: Read-only is enough to inspect. Contents: Read and write is required only if you choose to create a review branch after inspecting proposals. The default branch is never changed.</p><button class="secondary-btn" id="save-github">Save connection</button><div class="inline-status" id="github-status"></div></div>
+        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub account</h3></div><span class="badge">GITHUB APP</span></div><p class="field-help">Sign in securely through GitHub. Popcorn Agent never asks for your GitHub password or a personal access token. Access is limited to repositories where you installed this app.</p>${state.githubLogin ? '<div class="connected-account">Connected as <b>'+esc(state.githubLogin)+'</b></div><label>Choose repository</label><select id="repo-select"><option value="">Select a repository…</option>'+state.repositories.map(r=>'<option value="'+esc(r.full_name)+'" '+(state.repo===r.full_name?'selected':'')+'>'+esc(r.full_name)+(r.private?' · private':'')+'</option>').join('')+'</select><button class="secondary-btn" id="refresh-repos">Refresh repositories</button> <button class="secondary-btn" id="disconnect-github">Disconnect</button>' : '<button class="secondary-btn" id="connect-github">Connect GitHub ↗</button>'}<div class="inline-status" id="github-status">${state.githubLogin ? (state.repo ? 'Repository selected: '+esc(state.repo) : 'Choose a repository to begin.') : ''}</div><div id="device-flow-box"></div><p class="field-help">Permissions: repository metadata (read) and contents (read/write). Approval is still required before a new branch is created.</p></div>
         <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / INTELLIGENCE</span><h3>AI model provider</h3></div><span class="badge">OPENAI-COMPATIBLE</span></div><label>API base URL</label><input id="endpoint-input" placeholder="https://api.example.com/v1" value="${esc(state.endpoint)}"><label>Model ID</label><input id="model-input" placeholder="model-name" value="${esc(state.model)}"><label>API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Provider API key (session only)"><p class="field-help">Use the provider's HTTPS API base URL (for example, ending in /v1). The local engine calls its chat-completions endpoint. Provider quotas and pricing apply; credentials are never written to this repository.</p><button class="secondary-btn" id="save-model">Save model settings</button><div class="inline-status" id="model-status"></div></div>
       </div>
       <div class="panel safety-card"><span class="panel-kicker">03 / EXECUTION POLICY</span><h3>Review before running code</h3><p>Repository files are untrusted input. A future runner must isolate builds, restrict network access and keep secrets outside the execution environment. Changes should be reviewed before they are pushed.</p></div>
@@ -90,7 +93,10 @@ function bind() {
   document.querySelector('#open-settings')?.addEventListener('click', () => { state.tab = 'settings'; render(); });
   document.querySelector('#focus-task')?.addEventListener('click', () => { state.tab = 'workspace'; render(); document.querySelector('#task-input')?.focus(); });
   document.querySelectorAll('[data-prompt]').forEach(b => b.addEventListener('click', () => { const box = document.querySelector('#task-input'); if (box) { box.value = b.dataset.prompt; box.focus(); } }));
-  document.querySelector('#save-github')?.addEventListener('click', saveGithub);
+  document.querySelector('#connect-github')?.addEventListener('click', connectGithub);
+  document.querySelector('#refresh-repos')?.addEventListener('click', loadRepositories);
+  document.querySelector('#disconnect-github')?.addEventListener('click', disconnectGithub);
+  document.querySelector('#repo-select')?.addEventListener('change', e => { state.repo=e.target.value; render(); });
   document.querySelector('#save-model')?.addEventListener('click', saveModel);
   document.querySelector('#start-task')?.addEventListener('click', startTask);
   const reviewApproval = document.querySelector('#review-approval');
@@ -99,22 +105,41 @@ function bind() {
   applyButton?.addEventListener('click', applyProposals);
 }
 
-async function saveGithub() {
-  const repo = document.querySelector('#repo-input').value.trim();
-  const token = document.querySelector('#github-token').value.trim();
-  const status = document.querySelector('#github-status');
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { status.textContent = 'Enter a repository in owner/name format and a token.'; return; }
-  status.textContent = 'Checking GitHub access…';
+async function connectGithub() {
+  const status=document.querySelector('#github-status'), box=document.querySelector('#device-flow-box');
+  status.textContent='Starting secure GitHub sign-in…';
   try {
-    const response = await fetch(`https://api.github.com/repos/${repo}`, {headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'}});
-    if (!response.ok) throw new Error(response.status === 404 ? 'Repository not found or token cannot access it.' : `GitHub returned ${response.status}.`);
-    const data = await response.json();
-    state.repo = data.full_name;
-    state.token = token;
-    state.connected = true;
-    status.textContent = `Connected to ${data.full_name} · ${data.default_branch} branch`;
+    const response=await fetch('/api/github/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const data=await response.json(); if(!response.ok) throw new Error(data.error||'Could not start GitHub sign-in.');
+    state.sessionId=data.sessionId; state.flowId=data.flowId;
+    box.innerHTML='<div class="device-code"><b>Enter this code on GitHub</b><strong>'+esc(data.userCode)+'</strong><a href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">Open GitHub device sign-in ↗</a><small>Waiting for approval… Keep this page open.</small></div>';
+    status.textContent='Approve Popcorn Agent in GitHub. Only enter the code at github.com.';
+    pollGithub(data.flowId,data.sessionId,data.expiresIn||900);
+  } catch(error){status.textContent=error.message;}
+}
+async function pollGithub(flowId,sessionId,remaining){
+  if(!state.flowId||state.flowId!==flowId)return;
+  if(remaining<=0){const el=document.querySelector('#github-status');if(el)el.textContent='Sign-in code expired. Start again.';return;}
+  try{
+    const response=await fetch('/api/github/poll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({flowId,sessionId})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'GitHub sign-in failed.');
+    if(data.status==='pending'){setTimeout(()=>pollGithub(flowId,sessionId,remaining-(data.wait||5)),Math.max(5,data.wait||5)*1000);return;}
+    if(data.status==='connected'){state.githubLogin=data.login;state.flowId='';await loadRepositories();return;}
+    const el=document.querySelector('#github-status');if(el)el.textContent=data.message||'GitHub authorization was not completed.';
+  }catch(error){const el=document.querySelector('#github-status');if(el)el.textContent=error.message;}
+}
+async function loadRepositories(){
+  const status=document.querySelector('#github-status');if(status)status.textContent='Loading repositories available to this GitHub App…';
+  try{
+    const response=await fetch('/api/github/repos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:state.sessionId})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load repositories.');
+    state.repositories=data.repositories||[];if(!state.repositories.some(r=>r.full_name===state.repo))state.repo='';
     render();
-  } catch (error) { status.textContent = error.message; }
+  }catch(error){if(status)status.textContent=error.message;}
+}
+async function disconnectGithub(){
+  try{await fetch('/api/github/disconnect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:state.sessionId})});}catch{}
+  state.sessionId='';state.flowId='';state.githubLogin='';state.repositories=[];state.repo='';state.connected=false;render();
 }
 
 function saveModel() {
@@ -160,7 +185,7 @@ async function startTask() {
   const prompt = input.value.trim();
   if (!prompt || state.busy) { input.focus(); return; }
   const missing = [];
-  if (!state.connected) missing.push('GitHub repository');
+  if (!state.sessionId || !state.repo) missing.push('GitHub account and repository');
   if (!state.endpoint || !state.model || !state.apiKey) missing.push('AI model');
   if (missing.length) {
     state.latestResult = {error:'Configure ' + missing.join(' and ') + ' in Connections & models before starting a task.'};
@@ -174,7 +199,7 @@ async function startTask() {
     const response = await fetch('/api/agent', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({repo:state.repo,token:state.token,endpoint:state.endpoint,model:state.model,apiKey:state.apiKey,prompt})
+      body:JSON.stringify({sessionId:state.sessionId,repo:state.repo,endpoint:state.endpoint,model:state.model,apiKey:state.apiKey,prompt})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'The local agent engine returned an error.');
@@ -201,7 +226,7 @@ async function applyProposals() {
     const response = await fetch('/api/apply', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({repo:state.repo,token:state.token,proposals,approved:true})
+      body:JSON.stringify({sessionId:state.sessionId,repo:state.repo,proposals,approved:true})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'GitHub could not create the review branch.');
