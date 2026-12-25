@@ -10,6 +10,7 @@ const state = {
   model: '',
   apiKey: '',
   tasks: [],
+  latestResult: null,
   tab: 'workspace'
 };
 
@@ -57,6 +58,7 @@ function workspaceView() {
         <div class="composer-footer"><div class="attach-hint">⌁ <span>Connect a repository to give the agent project context.</span></div><button class="run-btn" id="start-task">Start task <span>↗</span></button></div>
       </div>
       <div class="quick-row"><span>TRY A TASK</span><button data-prompt="Inspect this repository and explain its architecture, entry points, and how to run its tests.">Understand my codebase <span>↗</span></button><button data-prompt="Review this project for bugs and reliability issues. Report findings with file paths and evidence; do not change files yet.">Find bugs <span>↗</span></button><button data-prompt="Create a clear implementation plan for the next meaningful improvement to this project. Do not change files yet.">Plan an improvement <span>↗</span></button></div>
+      ${resultView()}
     </section>
     <section class="lower-grid">
       <div class="panel"><div class="panel-head"><div><span class="panel-kicker">01 / WORKFLOW</span><h3>From idea to verified change</h3></div><span class="muted-tag">DESIGNED FOR REAL PROJECTS</span></div><div class="steps"><div class="step"><span>01</span><b>Understand</b><small>Map files, dependencies and project conventions.</small></div><div class="step"><span>02</span><b>Plan</b><small>Break the goal into small, verifiable steps.</small></div><div class="step"><span>03</span><b>Implement</b><small>Make focused edits and explain every change.</small></div><div class="step"><span>04</span><b>Verify</b><small>Run checks and report what passed or failed.</small></div></div></div>
@@ -67,10 +69,10 @@ function workspaceView() {
 
 function settingsView() {
   return `
-    <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">Credentials are held in this browser tab only. This first build does not send them anywhere yet.</p>
+    <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub access and model credentials are held in this tab and sent only when a task runs. The local engine does not persist them.</p>
       <div class="settings-grid">
         <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub repository</h3></div><span class="badge">GITHUB API</span></div><label>Repository</label><input id="repo-input" placeholder="PopcornParty/your-repository" value="${esc(state.repo)}"><label>Personal access token</label><input id="github-token" type="password" autocomplete="off" placeholder="ghp_… (session only)"><p class="field-help">Use a fine-grained token limited to the one repository. Start with Contents: Read-only. Write access will be added only when branch editing is implemented.</p><button class="secondary-btn" id="save-github">Save connection</button><div class="inline-status" id="github-status"></div></div>
-        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / INTELLIGENCE</span><h3>AI model provider</h3></div><span class="badge">OPENAI-COMPATIBLE</span></div><label>API base URL</label><input id="endpoint-input" placeholder="https://api.example.com/v1" value="${esc(state.endpoint)}"><label>Model ID</label><input id="model-input" placeholder="model-name" value="${esc(state.model)}"><label>API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Provider API key (session only)"><p class="field-help">A compatible chat-completions endpoint is required. Provider quotas and pricing apply. No key is saved to the repository.</p><button class="secondary-btn" id="save-model">Save model settings</button><div class="inline-status" id="model-status"></div></div>
+        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / INTELLIGENCE</span><h3>AI model provider</h3></div><span class="badge">OPENAI-COMPATIBLE</span></div><label>API base URL</label><input id="endpoint-input" placeholder="https://api.example.com/v1" value="${esc(state.endpoint)}"><label>Model ID</label><input id="model-input" placeholder="model-name" value="${esc(state.model)}"><label>API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Provider API key (session only)"><p class="field-help">Use the provider's HTTPS API base URL (for example, ending in /v1). The local engine calls its chat-completions endpoint. Provider quotas and pricing apply; credentials are never written to this repository.</p><button class="secondary-btn" id="save-model">Save model settings</button><div class="inline-status" id="model-status"></div></div>
       </div>
       <div class="panel safety-card"><span class="panel-kicker">03 / EXECUTION POLICY</span><h3>Review before running code</h3><p>Repository files are untrusted input. A future runner must isolate builds, restrict network access and keep secrets outside the execution environment. Changes should be reviewed before they are pushed.</p></div>
     </section>`;
@@ -119,21 +121,55 @@ function saveModel() {
   if (state.endpoint && state.model && state.apiKey) render();
 }
 
-function startTask() {
+function resultView() {
+  if (!state.latestResult) return '';
+  const result = state.latestResult;
+  const proposals = (result.proposals || []).map((item, index) => `
+    <details class="proposal"><summary><b>${esc(item.path)}</b><span>REVIEW PROPOSAL ${index + 1}</span></summary>
+      <p>${esc(item.reason)}</p><pre>${esc(item.content)}</pre>
+    </details>`).join('');
+  return `
+    <section class="panel result-panel" aria-live="polite">
+      <div class="panel-head"><div><span class="panel-kicker">AGENT RESULT</span><h3>${result.error ? 'Task could not run' : 'Task response'}</h3></div><span class="badge">${result.error ? 'ERROR' : 'COMPLETE'}</span></div>
+      <div class="result-answer">${esc(result.error || result.answer || '')}</div>
+      ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · NOT APPLIED</div>' + proposals + '</div>' : ''}
+      <p class="result-footnote">The agent can inspect files and prepare proposals. It does not execute code or write to GitHub yet.</p>
+    </section>`;
+}
+
+async function startTask() {
   const input = document.querySelector('#task-input');
   const prompt = input.value.trim();
-  if (!prompt) { input.focus(); return; }
+  if (!prompt || state.busy) { input.focus(); return; }
   const missing = [];
   if (!state.connected) missing.push('GitHub repository');
   if (!state.endpoint || !state.model || !state.apiKey) missing.push('AI model');
   if (missing.length) {
-    state.tasks.unshift({title:prompt,time:new Date().toLocaleString(),status:'BLOCKED · setup required'});
-    alert('Task saved to this session. Configure ' + missing.join(' and ') + ' first. The coding engine is not connected in this foundation build.');
-    state.tab = 'activity'; render(); return;
+    state.latestResult = {error:'Configure ' + missing.join(' and ') + ' in Connections & models before starting a task.'};
+    render(); return;
   }
-  state.tasks.unshift({title:prompt,time:new Date().toLocaleString(),status:'QUEUED · engine not yet available'});
-  alert('Your connections are recorded for this browser tab. The agent execution engine is the next development milestone; no code has been changed.');
-  state.tab = 'activity'; render();
+  state.busy = true;
+  state.latestResult = {answer:'Inspecting the repository and working through your task…',proposals:[]};
+  state.tasks.unshift({title:prompt,time:new Date().toLocaleString(),status:'RUNNING'});
+  render();
+  try {
+    const response = await fetch('/api/agent', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({repo:state.repo,token:state.token,endpoint:state.endpoint,model:state.model,apiKey:state.apiKey,prompt})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'The local agent engine returned an error.');
+    state.latestResult = data;
+    state.tasks[0].status = 'COMPLETE · review required';
+  } catch (error) {
+    state.latestResult = {error:error.message};
+    state.tasks[0].status = 'FAILED';
+  } finally {
+    state.busy = false;
+    state.tab = 'workspace';
+    render();
+  }
 }
 
 render();
