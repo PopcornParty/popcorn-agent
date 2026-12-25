@@ -177,7 +177,17 @@ async function applyProposals(input, token) {
 }
 
 const server = http.createServer(async (req,res) => {
-  if (req.method === 'GET' && req.url === '/api/health') return json(res,200,{ok:true,service:'popcorn-agent-local-engine'});
+  if (req.method === 'GET' && req.url === '/api/health') {
+    let localAI = {online:false,models:[]};
+    try {
+      const response = await fetch('http://127.0.0.1:11434/api/tags',{signal:AbortSignal.timeout(1200)});
+      if (response.ok) {
+        const data = await response.json();
+        localAI = {online:true,models:(data.models || []).map(item => item.name)};
+      }
+    } catch {}
+    return json(res,200,{ok:true,service:'popcorn-agent-local-engine',localAI});
+  }
   const routes = ['/api/agent','/api/apply','/api/github/start','/api/github/poll','/api/github/repos','/api/github/disconnect'];
   if (req.method !== 'POST' || !routes.includes(req.url)) return json(res,404,{error:'Not found'});
   const origin = req.headers.origin;
