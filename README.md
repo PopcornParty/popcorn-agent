@@ -4,7 +4,7 @@ A GitHub-connected AI coding workspace with a local agent engine, an Ollama-powe
 
 ## Test it in GitHub Codespaces
 
-Codespaces runs the app and its local engine on a GitHub-hosted development machine, so you can test the real agent in a browser before installing the Windows app.
+Codespaces runs the interface and local engine on a GitHub-hosted development machine. It is useful for checking the UI and GitHub connection, but it cannot run inference on your Windows PC's Ollama model.
 
 1. Open the repository: https://github.com/PopcornParty/popcorn-agent
 2. Select **Code → Codespaces → Create codespace on main**.
@@ -68,7 +68,7 @@ The installer is written to the `release` directory.
 7. Click **Download selected model** and wait for the download to finish (about 3.3–4 GB).
 8. Keep Ollama running, connect a repository, and start a task from the workspace.
 
-The default model API base URL is Ollama's local OpenAI-compatible endpoint, `http://127.0.0.1:11434/v1`; the engine calls `/chat/completions`. For remote providers, HTTPS is required.
+The default model API base URL is Ollama's local OpenAI-compatible endpoint, `http://127.0.0.1:11434/v1`; the engine calls `/chat/completions`. This build intentionally accepts only the local Ollama service; remote model providers are not currently supported.
 
 The GitHub user access token is held in the engine process memory and is not sent to the browser, written to disk, or included in task prompts. It expires; reconnect when asked. In Codespaces, the engine runs on GitHub's cloud development machine, so the token is held in that Codespace process memory—not on your PC. In the installed desktop app, the engine runs locally. Local Ollama does not require an API key. The app sends a placeholder token only for OpenAI-compatible endpoint compatibility. Never paste credentials into task prompts or commit them to the repository.
 
