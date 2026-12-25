@@ -26,7 +26,7 @@ The command starts both the Vite interface and the local agent engine. Open the 
 
 1. Open **Connections & models**.
 2. Enter a GitHub repository in `owner/name` format.
-3. Use a fine-grained GitHub token restricted to that repository with **Contents: Read-only** permission.
+3. Use a fine-grained GitHub token restricted to that repository. **Contents: Read-only** is enough to inspect; **Contents: Read and write** is required only if you later approve creating a review branch.
 4. Enter an HTTPS OpenAI-compatible API base URL, model ID, and provider API key.
 5. Start a task from the workspace.
 
@@ -38,7 +38,7 @@ Credentials stay in browser memory for the current tab and are sent to the local
 
 This is an early local build, not a deployed cloud agent. The model provider must support OpenAI-style chat completions and function/tool calling. Provider quotas, API pricing, GitHub rate limits, and network availability still apply.
 
-The agent can inspect files and prepare proposals, but it cannot yet run tests, apply proposals, create branches, commit, push, or keep working after the local process stops. A proposal is not an applied change. Review generated code carefully before using it.
+The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent still cannot run tests or keep working after the local process stops. Review generated code carefully before using it.
 
 ## Architecture
 
@@ -55,8 +55,8 @@ Repository contents are untrusted input and are explicitly treated as data rathe
 ## Roadmap
 
 1. Read-only GitHub inspection and model tool loop — implemented.
-2. Reviewable diffs and safe patch application — next.
-3. Branch-based GitHub commits with explicit approval.
+2. Reviewable proposals and explicit branch commits — implemented.
+3. Side-by-side diff review and isolated test/build execution.
 4. Isolated test/build execution.
 5. Cloud deployment, persistent jobs, and project memory.
 6. Stronger planning, independent review, and multi-step repair.
