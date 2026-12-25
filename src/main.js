@@ -24,9 +24,9 @@ function render() {
         <div class="brand"><div class="brand-mark">P<span>·</span></div><div><b>popcorn</b><small>AGENT / EARLY ACCESS</small></div></div>
         <button class="new-task" id="focus-task"><span>＋</span> New task <kbd>⌘ K</kbd></button>
         <div class="side-label">WORKSPACE</div>
-        <button class="nav active" data-tab="workspace"><span>◫</span> Agent workspace</button>
-        <button class="nav" data-tab="activity"><span>◷</span> Activity <i class="count">${state.tasks.length}</i></button>
-        <button class="nav" data-tab="settings"><span>⚙</span> Connections & models</button>
+        <button class="nav ${state.tab === 'workspace' ? 'active' : ''}" data-tab="workspace"><span>◫</span> Agent workspace</button>
+        <button class="nav ${state.tab === 'activity' ? 'active' : ''}" data-tab="activity"><span>◷</span> Activity <i class="count">${state.tasks.length}</i></button>
+        <button class="nav ${state.tab === 'settings' ? 'active' : ''}" data-tab="settings"><span>⚙</span> Connections & models</button>
         <div class="sidebar-bottom">
           <div class="status-line"><span class="status-dot"></span> Interface ready</div>
           <div class="user-card"><div class="avatar">P</div><div><b>PopcornParty</b><small>Personal workspace</small></div><span class="more">···</span></div>
