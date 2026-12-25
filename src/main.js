@@ -65,7 +65,7 @@ function workspaceView() {
       <div class="panel"><div class="panel-head"><div><span class="panel-kicker">01 / WORKFLOW</span><h3>From idea to verified change</h3></div><span class="muted-tag">DESIGNED FOR REAL PROJECTS</span></div><div class="steps"><div class="step"><span>01</span><b>Understand</b><small>Map files, dependencies and project conventions.</small></div><div class="step"><span>02</span><b>Plan</b><small>Break the goal into small, verifiable steps.</small></div><div class="step"><span>03</span><b>Implement</b><small>Make focused edits and explain every change.</small></div><div class="step"><span>04</span><b>Verify</b><small>Run checks and report what passed or failed.</small></div></div></div>
       <div class="panel limits-panel"><span class="panel-kicker">02 / TRANSPARENCY</span><h3>No fake “unlimited” claims.</h3><p>Popcorn Agent won't add its own arbitrary message counter. Model APIs, free tiers, GitHub and cloud hosting still have provider limits or costs.</p><div class="limit-note"><span>↗</span> Provider usage is shown honestly; no hidden paid fallback.</div></div>
     </section>
-    <div class="footer-note">POPcorn AGENT <span>BUILD 0.1.0 · FOUNDATION</span><span class="right-note">MADE TO SHIP, NOT JUST GENERATE</span></div>`;
+    <div class="footer-note">POPcorn AGENT <span>BUILD 0.2.0 · LOCAL ENGINE</span><span class="right-note">MADE TO SHIP, NOT JUST GENERATE</span></div>`;
 }
 
 function settingsView() {
