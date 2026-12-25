@@ -18,6 +18,25 @@ const state = {
   tab: 'workspace'
 };
 
+// Keep connection details across a page refresh in this browser tab only.
+const savedSession = (() => { try { return JSON.parse(sessionStorage.getItem('popcorn-agent-session') || '{}'); } catch { return {}; } })();
+Object.assign(state, {
+  sessionId: savedSession.sessionId || '',
+  githubLogin: savedSession.githubLogin || '',
+  repo: savedSession.repo || '',
+  endpoint: savedSession.endpoint || '',
+  model: savedSession.model || '',
+  apiKey: savedSession.apiKey || ''
+});
+function persistSession() {
+  try {
+    sessionStorage.setItem('popcorn-agent-session', JSON.stringify({
+      sessionId:state.sessionId, githubLogin:state.githubLogin, repo:state.repo,
+      endpoint:state.endpoint, model:state.model, apiKey:state.apiKey
+    }));
+  } catch {}
+}
+
 const app = document.querySelector('#app');
 const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -96,7 +115,7 @@ function bind() {
   document.querySelector('#connect-github')?.addEventListener('click', connectGithub);
   document.querySelector('#refresh-repos')?.addEventListener('click', loadRepositories);
   document.querySelector('#disconnect-github')?.addEventListener('click', disconnectGithub);
-  document.querySelector('#repo-select')?.addEventListener('change', e => { state.repo=e.target.value; render(); });
+  document.querySelector('#repo-select')?.addEventListener('change', e => { state.repo=e.target.value; persistSession(); render(); });
   document.querySelector('#save-model')?.addEventListener('click', saveModel);
   document.querySelector('#start-task')?.addEventListener('click', startTask);
   const reviewApproval = document.querySelector('#review-approval');
@@ -111,7 +130,7 @@ async function connectGithub() {
   try {
     const response=await fetch('/api/github/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     const data=await response.json(); if(!response.ok) throw new Error(data.error||'Could not start GitHub sign-in.');
-    state.sessionId=data.sessionId; state.flowId=data.flowId;
+    state.sessionId=data.sessionId; state.flowId=data.flowId; persistSession();
     box.innerHTML='<div class="device-code"><b>Enter this code on GitHub</b><strong>'+esc(data.userCode)+'</strong><a href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">Open GitHub device sign-in ↗</a><small>Waiting for approval… Keep this page open.</small></div>';
     status.textContent='Approve Popcorn Agent in GitHub. Only enter the code at github.com.';
     pollGithub(data.flowId,data.sessionId,data.expiresIn||900);
@@ -124,7 +143,7 @@ async function pollGithub(flowId,sessionId,remaining){
     const response=await fetch('/api/github/poll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({flowId,sessionId})});
     const data=await response.json();if(!response.ok)throw new Error(data.error||'GitHub sign-in failed.');
     if(data.status==='pending'){setTimeout(()=>pollGithub(flowId,sessionId,remaining-(data.wait||5)),Math.max(5,data.wait||5)*1000);return;}
-    if(data.status==='connected'){state.githubLogin=data.login;state.flowId='';await loadRepositories();return;}
+    if(data.status==='connected'){state.githubLogin=data.login;state.flowId='';persistSession();await loadRepositories();return;}
     const el=document.querySelector('#github-status');if(el)el.textContent=data.message||'GitHub authorization was not completed.';
   }catch(error){const el=document.querySelector('#github-status');if(el)el.textContent=error.message;}
 }
@@ -134,18 +153,19 @@ async function loadRepositories(){
     const response=await fetch('/api/github/repos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:state.sessionId})});
     const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load repositories.');
     state.repositories=data.repositories||[];if(!state.repositories.some(r=>r.full_name===state.repo))state.repo='';
-    render();
+    persistSession(); render();
   }catch(error){if(status)status.textContent=error.message;}
 }
 async function disconnectGithub(){
   try{await fetch('/api/github/disconnect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:state.sessionId})});}catch{}
-  state.sessionId='';state.flowId='';state.githubLogin='';state.repositories=[];state.repo='';state.connected=false;render();
+  state.sessionId='';state.flowId='';state.githubLogin='';state.repositories=[];state.repo='';state.connected=false;try{sessionStorage.removeItem('popcorn-agent-session');}catch{}render();
 }
 
 function saveModel() {
   state.endpoint = document.querySelector('#endpoint-input').value.trim().replace(/\/$/, '');
   state.model = document.querySelector('#model-input').value.trim();
   state.apiKey = document.querySelector('#api-key').value.trim();
+  persistSession();
   const status = document.querySelector('#model-status');
   status.textContent = state.endpoint && state.model && state.apiKey ? 'Settings held in memory for this tab. Model settings saved in memory for this session.' : 'Enter an endpoint, model ID and API key.';
   if (state.endpoint && state.model && state.apiKey) render();
@@ -251,3 +271,4 @@ async function checkEngine() {
 
 render();
 checkEngine();
+if (state.sessionId) loadRepositories();
