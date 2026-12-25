@@ -1,4 +1,5 @@
-import http from 'node:http';\nimport crypto from 'node:crypto';
+import http from 'node:http';
+import crypto from 'node:crypto';
 
 const PORT = Number(process.env.AGENT_PORT || 8787);
 const MAX_BODY = 1000000;
