@@ -130,8 +130,12 @@ function resultView() {
   if (!state.latestResult) return '';
   const result = state.latestResult;
   const proposals = (result.proposals || []).map((item, index) => `
-    <details class="proposal"><summary><b>${esc(item.path)}</b><span>REVIEW PROPOSAL ${index + 1}</span></summary>
-      <p>${esc(item.reason)}</p><pre>${esc(item.content)}</pre>
+    <details class="proposal"><summary><b>${esc(item.path)}</b><span>${item.baseSha ? 'UPDATE' : 'NEW FILE'} · REVIEW ${index + 1}</span></summary>
+      <p>${esc(item.reason)}</p>
+      <div class="proposal-diff">
+        <div><small>CURRENT VERSION</small><pre>${item.baseSha ? esc(item.baseContent || '') : '(New file)'}</pre></div>
+        <div><small>PROPOSED VERSION</small><pre>${esc(item.content)}</pre></div>
+      </div>
     </details>`).join('');
   const applyControls = proposals && !result.applyResult ? `
     <div class="apply-controls">
