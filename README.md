@@ -1,6 +1,18 @@
 # Popcorn Agent
 
-A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-compatible model API, repository inspection tools, and review-only code proposals. The project includes a Windows desktop app and NSIS installer build.
+A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-compatible model API, repository inspection tools, and review-only code proposals. The project includes a Windows desktop app, installer pipeline, and a GitHub Codespaces cloud test environment.
+
+## Test it in GitHub Codespaces
+
+Codespaces runs the app and its local engine on a GitHub-hosted development machine, so you can test the real agent in a browser before installing the Windows app.
+
+1. Open the repository: https://github.com/PopcornParty/popcorn-agent
+2. Select **Code → Codespaces → Create codespace on main**.
+3. Wait for the environment to finish setup. It installs dependencies and starts the app.
+4. Open the forwarded **Popcorn Agent preview** port (5173) in your browser. The port is private to your Codespaces account by default.
+5. In **Connections & models**, connect your GitHub repository and enter your own compatible model provider details.
+
+The Codespace may need to be started again if it is stopped. GitHub applies account-specific usage limits and may require an eligible plan; do not enable paid usage unless you understand the cost. Codespaces is a test environment, not permanent public hosting.
 
 ## Current capabilities
 
@@ -14,12 +26,14 @@ A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-comp
 
 ## Windows desktop app
 
-The Windows installer is built by GitHub Actions on each push to `main`.
+The Windows installer is built by GitHub Actions on pushes to `main`.
 
 1. Open the repository's **Actions** tab.
 2. Open the latest successful **Build and package** run.
 3. Download the `popcorn-agent-windows-installer` artifact.
-4. Extract it and run `Popcorn-Agent-Setup-0.3.0.exe`.
+4. Extract it and run the setup executable.
+
+Tagged versions (for example, `v0.3.0`) are configured to publish the installer as a GitHub Release.
 
 The installer creates Start menu and optional desktop shortcuts. The app starts its local engine automatically; Node.js and PowerShell are not needed to run the installed app.
 
@@ -31,8 +45,6 @@ Requirements: Node.js 20 or newer.
 npm install
 npm run dev
 ```
-
-The command starts both the Vite interface and the local agent engine. Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
 To build the Windows installer on Windows:
 
@@ -57,7 +69,7 @@ Credentials stay in browser memory for the current app session and are sent to t
 
 ## Important limitations
 
-This is an early local build, not a deployed cloud agent. The model provider must support OpenAI-style chat completions and function/tool calling. Provider quotas, API pricing, GitHub rate limits, and network availability still apply.
+This is an early build, not a fully autonomous cloud agent. The model provider must support OpenAI-style chat completions and function/tool calling. Provider quotas, API pricing, GitHub rate limits, and network availability still apply.
 
 The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent does not yet run repository tests, execute terminal commands, edit arbitrary local folders, or keep working after the app closes. Review generated code carefully before using it.
 
@@ -67,18 +79,19 @@ The agent can inspect files and prepare proposals. After you expand and review t
 - `src/style.css` — responsive dark interface.
 - `desktop/main.mjs` — Electron desktop shell and local static-file server.
 - `server.js` — local HTTP engine, GitHub read tools, model tool loop, proposal collection, and approval-gated review-branch commits.
-- `vite.config.js` — development proxy from the browser to the local engine.
+- `vite.config.js` — development proxy, including the secure Codespaces preview route.
+- `.devcontainer/devcontainer.json` — GitHub Codespaces environment.
 - `.github/workflows/build.yml` — automated checks and Windows installer packaging.
 
 ## Security notes
 
-Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local engine binds to loopback only and rejects cross-origin requests. The desktop renderer runs with context isolation, sandboxing, and Node integration disabled. Use a read-only GitHub token if you only want inspection. Grant Contents: Read and write only if you want the approval-gated branch feature. Do not run untrusted repository code on a machine containing secrets.
+Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local engine binds to loopback only and validates requests from the local Vite origin or a matching GitHub Codespaces preview origin. The desktop renderer runs with context isolation, sandboxing, and Node integration disabled. Use a read-only GitHub token if you only want inspection. Grant Contents: Read and write only if you want the approval-gated branch feature. Do not run untrusted repository code on a machine containing secrets.
 
 ## Roadmap
 
 1. Read-only GitHub inspection and model tool loop — implemented.
 2. Reviewable proposals and explicit branch commits — implemented.
-3. Windows desktop shell and installer pipeline — implemented; first CI package pending.
-4. Isolated test/build execution in a restricted runner.
-5. Local workspace access, cloud deployment, persistent jobs, and project memory.
-6. Stronger planning, independent review, and multi-step repair.
+3. Windows desktop shell and installer pipeline — in progress.
+4. GitHub Codespaces browser testing — configured; user must create a Codespace.
+5. Isolated test/build execution in a restricted runner.
+6. Local workspace access, persistent jobs, stronger planning, independent review, and multi-step repair.
