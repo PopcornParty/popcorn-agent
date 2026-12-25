@@ -16,7 +16,8 @@ The Codespace may need to be started again if it is stopped. GitHub applies acco
 
 ## Current capabilities
 
-- Connects to one GitHub repository using a session-only token.
+- Signs in through the official GitHub App Device Flow; the GitHub user access token stays in the engine's memory, not the browser or repository.
+- Lists repositories that are both accessible to the signed-in user and included in the GitHub App installation; choose one repository per task.
 - Inspects the repository file tree and reads text files.
 - Runs a model tool-call loop so the model can inspect relevant files before answering.
 - Lets the model prepare complete file-change proposals for human review.
@@ -57,21 +58,22 @@ The installer is written to the `release` directory.
 
 ## Configure connections
 
-1. Open **Connections & models**.
-2. Enter a GitHub repository in `owner/name` format.
-3. Use a fine-grained GitHub token restricted to that repository. **Contents: Read-only** is enough to inspect; **Contents: Read and write** is required only if you later approve creating a review branch.
-4. Enter an HTTPS OpenAI-compatible API base URL, model ID, and provider API key.
-5. Start a task from the workspace.
+1. Install the Popcorn Agent GitHub App on your account and choose the repositories it may access.
+2. Open **Connections & models** and choose **Connect GitHub**.
+3. Enter the one-time device code only at GitHub's official device sign-in page. The app never asks for your GitHub password or a personal access token.
+4. Choose a repository from the list.
+5. Enter an HTTPS OpenAI-compatible API base URL, model ID, and provider API key.
+6. Start a task from the workspace.
 
 The model API base URL should be the provider's API root, usually ending in `/v1`; the engine calls `/chat/completions`.
 
-Credentials stay in browser memory for the current app session and are sent to the local engine only when a task runs. The engine does not write them to disk or log them. Never paste credentials into task prompts or commit them to the repository.
+The GitHub user access token is held in the engine process memory and is not sent to the browser, written to disk, or included in task prompts. It expires; reconnect when asked. In Codespaces, the engine runs on GitHub's cloud development machine, so the token is held in that Codespace process memory—not on your PC. In the installed desktop app, the engine runs locally. The model provider API key remains in browser-tab memory and is sent to the engine when a task runs. Never paste credentials into task prompts or commit them to the repository.
 
 ## Important limitations
 
 This is an early build, not a fully autonomous cloud agent. The model provider must support OpenAI-style chat completions and function/tool calling. Provider quotas, API pricing, GitHub rate limits, and network availability still apply.
 
-The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent does not yet run repository tests, execute terminal commands, edit arbitrary local folders, or keep working after the app closes. Review generated code carefully before using it.
+The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent does not yet run repository tests, execute terminal commands, edit arbitrary local folders, or keep working after the app closes. GitHub access is limited to the repositories selected in the GitHub App installation and the permissions granted there. Review generated code carefully before using it.
 
 ## Architecture
 
