@@ -1,6 +1,6 @@
 # Popcorn Agent
 
-A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-compatible model API, repository inspection tools, and review-only code proposals.
+A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-compatible model API, repository inspection tools, and review-only code proposals. The project includes a Windows desktop app and NSIS installer build.
 
 ## Current capabilities
 
@@ -12,7 +12,18 @@ A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-comp
 - Creates an atomic commit on a new review branch only after explicit in-app approval; never changes or merges the default branch.
 - Does not execute repository code.
 
-## Run locally
+## Windows desktop app
+
+The Windows installer is built by GitHub Actions on each push to `main`.
+
+1. Open the repository's **Actions** tab.
+2. Open the latest successful **Build and package** run.
+3. Download the `popcorn-agent-windows-installer` artifact.
+4. Extract it and run `Popcorn-Agent-Setup-0.3.0.exe`.
+
+The installer creates Start menu and optional desktop shortcuts. The app starts its local engine automatically; Node.js and PowerShell are not needed to run the installed app.
+
+## Run locally for development
 
 Requirements: Node.js 20 or newer.
 
@@ -22,6 +33,15 @@ npm run dev
 ```
 
 The command starts both the Vite interface and the local agent engine. Open the Vite URL shown in the terminal (normally http://localhost:5173).
+
+To build the Windows installer on Windows:
+
+```bash
+npm install
+npm run dist
+```
+
+The installer is written to the `release` directory.
 
 ## Configure connections
 
@@ -33,30 +53,32 @@ The command starts both the Vite interface and the local agent engine. Open the 
 
 The model API base URL should be the provider's API root, usually ending in `/v1`; the engine calls `/chat/completions`.
 
-Credentials stay in browser memory for the current tab and are sent to the local engine only when a task runs. The engine does not write them to disk or log them. Never paste credentials into task prompts or commit them to the repository.
+Credentials stay in browser memory for the current app session and are sent to the local engine only when a task runs. The engine does not write them to disk or log them. Never paste credentials into task prompts or commit them to the repository.
 
 ## Important limitations
 
 This is an early local build, not a deployed cloud agent. The model provider must support OpenAI-style chat completions and function/tool calling. Provider quotas, API pricing, GitHub rate limits, and network availability still apply.
 
-The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent still cannot run tests or keep working after the local process stops. Review generated code carefully before using it.
+The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent does not yet run repository tests, execute terminal commands, edit arbitrary local folders, or keep working after the app closes. Review generated code carefully before using it.
 
 ## Architecture
 
-- `src/main.js` — browser UI and task workflow.
+- `src/main.js` — renderer UI and task workflow.
 - `src/style.css` — responsive dark interface.
+- `desktop/main.mjs` — Electron desktop shell and local static-file server.
 - `server.js` — local HTTP engine, GitHub read tools, model tool loop, proposal collection, and approval-gated review-branch commits.
 - `vite.config.js` — development proxy from the browser to the local engine.
-- `.github/workflows/build.yml` — automated production build check.
+- `.github/workflows/build.yml` — automated checks and Windows installer packaging.
 
 ## Security notes
 
-Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local server binds to loopback only and rejects cross-origin requests. Use a read-only GitHub token if you only want inspection. Grant Contents: Read and write only if you want the approval-gated branch feature. Do not run untrusted repository code on a machine containing secrets.
+Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local engine binds to loopback only and rejects cross-origin requests. The desktop renderer runs with context isolation, sandboxing, and Node integration disabled. Use a read-only GitHub token if you only want inspection. Grant Contents: Read and write only if you want the approval-gated branch feature. Do not run untrusted repository code on a machine containing secrets.
 
 ## Roadmap
 
 1. Read-only GitHub inspection and model tool loop — implemented.
 2. Reviewable proposals and explicit branch commits — implemented.
-3. Isolated test/build execution in a restricted runner.
-4. Cloud deployment, persistent jobs, and project memory.
-5. Stronger planning, independent review, and multi-step repair.
+3. Windows desktop shell and installer pipeline — implemented; first CI package pending.
+4. Isolated test/build execution in a restricted runner.
+5. Local workspace access, cloud deployment, persistent jobs, and project memory.
+6. Stronger planning, independent review, and multi-step repair.
