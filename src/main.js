@@ -11,6 +11,7 @@ const state = {
   apiKey: '',
   tasks: [],
   latestResult: null,
+  engineOnline: null,
   tab: 'workspace'
 };
 
@@ -28,7 +29,7 @@ function render() {
         <button class="nav ${state.tab === 'activity' ? 'active' : ''}" data-tab="activity"><span>◷</span> Activity <i class="count">${state.tasks.length}</i></button>
         <button class="nav ${state.tab === 'settings' ? 'active' : ''}" data-tab="settings"><span>⚙</span> Connections & models</button>
         <div class="sidebar-bottom">
-          <div class="status-line"><span class="status-dot"></span> Interface ready</div>
+          <div class="status-line"><span class="status-dot"></span> <span id="engine-status">Checking engine…</span></div>
           <div class="user-card"><div class="avatar">P</div><div><b>PopcornParty</b><small>Personal workspace</small></div><span class="more">···</span></div>
         </div>
       </aside>
@@ -172,4 +173,16 @@ async function startTask() {
   }
 }
 
+async function checkEngine() {
+  try {
+    const response = await fetch('/api/health');
+    state.engineOnline = response.ok;
+  } catch {
+    state.engineOnline = false;
+  }
+  const status = document.querySelector('#engine-status');
+  if (status) status.textContent = state.engineOnline ? 'Engine online' : 'Engine offline · run npm run dev';
+}
+
 render();
+checkEngine();
