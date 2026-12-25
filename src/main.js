@@ -15,6 +15,8 @@ const state = {
   tasks: [],
   latestResult: null,
   engineOnline: null,
+  localAIOnline: false,
+  localModels: [],
   tab: 'workspace'
 };
 
@@ -80,7 +82,7 @@ function workspaceView() {
         <textarea id="task-input" placeholder="Describe what you want to build, fix or investigate…"></textarea>
         <div class="composer-footer"><div class="attach-hint">⌁ <span>Connect a repository to give the agent project context.</span></div><button class="run-btn" id="start-task">Start task <span>↗</span></button></div>
       </div>
-      <div class="quick-row"><span>TRY A TASK</span><button data-prompt="Inspect this repository and explain its architecture, entry points, and how to run its tests.">Understand my codebase <span>↗</span></button><button data-prompt="Review this project for bugs and reliability issues. Report findings with file paths and evidence; do not change files yet.">Find bugs <span>↗</span></button><button data-prompt="Create a clear implementation plan for the next meaningful improvement to this project. Do not change files yet.">Plan an improvement <span>↗</span></button></div>
+      <div class="quick-row"><span>TRY A TASK</span><button data-prompt="Inspect this repository and explain its architecture, entry points, and how to run its tests.">Understand my codebase <span>↗</span></button><button data-prompt="Review this project for bugs and reliability issues. Report findings with file paths and evidence; do not change files yet.">Find bugs <span>↗</span></button><button data-prompt="Create a clear implementation plan for the next meaningful improvement to this project. Do not change files yet.">Plan an improvement <span>↗</span></button><button data-prompt="Build a complete, polished, playable 3D platformer game in this repository. Inspect the project first, then implement it with a real 3D engine, responsive controls, camera, physics and collision, multiple platforms, collectibles, hazards, checkpoints, a goal, menus, restart and clear run instructions. Make complete file proposals, not a placeholder.">Build a 3D platformer <span>↗</span></button></div>
       ${resultView()}
     </section>
     <section class="lower-grid">
@@ -92,7 +94,7 @@ function workspaceView() {
 
 function settingsView() {
   return `
-    <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub sign-in stays in the engine's memory; model credentials stay in this tab for the current session.</p>
+    <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub sign-in stays in the engine's memory. Local AI runs on this PC through Ollama; no provider key is needed.</p>
       <div class="settings-grid">
         <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub account</h3></div><span class="badge">GITHUB APP</span></div><p class="field-help">Sign in securely through GitHub. Popcorn Agent never asks for your GitHub password or a personal access token. Access is limited to repositories where you installed this app.</p>${state.githubLogin ? '<div class="connected-account">Connected as <b>'+esc(state.githubLogin)+'</b></div><label>Choose repository</label><select id="repo-select"><option value="">Select a repository…</option>'+state.repositories.map(r=>'<option value="'+esc(r.full_name)+'" '+(state.repo===r.full_name?'selected':'')+'>'+esc(r.full_name)+(r.private?' · private':'')+'</option>').join('')+'</select><button class="secondary-btn" id="refresh-repos">Refresh repositories</button> <button class="secondary-btn" id="disconnect-github">Disconnect</button>' : '<button class="secondary-btn" id="connect-github">Connect GitHub ↗</button>'}<div class="inline-status" id="github-status">${state.githubLogin ? (state.repo ? 'Repository selected: '+esc(state.repo) : 'Choose a repository to begin.') : ''}</div><div id="device-flow-box"></div><p class="field-help">Permissions: repository metadata (read) and contents (read/write). Approval is still required before a new branch is created.</p></div>
         <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / BUILT-IN INTELLIGENCE</span><h3>Local AI model</h3></div><span class="badge">NO API KEY</span></div><p class="field-help">Popcorn Agent uses Ollama to run an open coding model directly on your Windows PC. No provider account or API key. First install Ollama, then download the model once.</p><label>Local model endpoint</label><input id="endpoint-input" value="${esc(state.endpoint)}"><label>Model</label><input id="model-input" value="${esc(state.model)}"><p class="field-help">Recommended starting model: Qwen 3.5 4B (about 4 GB download). Your RTX 5060 8 GB is supported by Ollama. Larger projects may take longer and a small local model can still make mistakes.</p><button class="secondary-btn" id="save-model">Save local model settings</button><div class="inline-status" id="model-status">Ollama must be running at 127.0.0.1:11434 on this PC. Codespaces cannot use your PC's GPU.</div><p class="field-help">Install Ollama from <a href="https://ollama.com/download/windows" target="_blank" rel="noopener noreferrer">ollama.com/download/windows</a>, then run <code>ollama pull qwen3.5:4b</code> once in PowerShell.</p></div>
@@ -261,12 +263,15 @@ async function applyProposals() {
 async function checkEngine() {
   try {
     const response = await fetch('/api/health');
+    const health = await response.json().catch(() => ({}));
     state.engineOnline = response.ok;
+    state.localAIOnline = Boolean(health.localAI && health.localAI.online);
+    state.localModels = health.localAI && health.localAI.models || [];
   } catch {
     state.engineOnline = false;
   }
   const status = document.querySelector('#engine-status');
-  if (status) status.textContent = state.engineOnline ? 'Engine online' : 'Engine offline · restart Popcorn Agent';
+  if (status) status.textContent = state.engineOnline ? (state.localAIOnline ? 'Engine online · Local AI ready' : 'Engine online · Ollama not detected') : 'Engine offline · restart Popcorn Agent';
 }
 
 render();
