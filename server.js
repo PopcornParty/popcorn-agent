@@ -8,7 +8,6 @@ const MAX_TREE_ITEMS = 180;
 const GITHUB_CLIENT_ID = 'Iv23liKjhsg7mOvnRvLS';
 const sessions = new Map();
 const deviceFlows = new Map();
-const SESSION_TTL = 8 * 60 * 60 * 1000;
 
 const json = (res, status, data) => {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -200,7 +199,7 @@ const server = http.createServer(async (req,res) => {
       const response = await fetch('https://github.com/login/device/code', {
         method:'POST',
         headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},
-        body:new URLSearchParams({client_id:GITHUB_CLIENT_ID,scope:'offline_access'})
+        body:new URLSearchParams({client_id:GITHUB_CLIENT_ID})
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.device_code) throw new Error(data.error_description || data.error || 'GitHub could not start device authorization. Check that Device Flow is enabled.');
