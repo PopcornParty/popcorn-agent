@@ -9,7 +9,8 @@ A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-comp
 - Runs a model tool-call loop so the model can inspect relevant files before answering.
 - Lets the model prepare complete file-change proposals for human review.
 - Shows task results and proposed file contents in the workspace.
-- Does not commit, push, or execute repository code.
+- Creates an atomic commit on a new review branch only after explicit in-app approval; never changes or merges the default branch.
+- Does not execute repository code.
 
 ## Run locally
 
@@ -44,19 +45,18 @@ The agent can inspect files and prepare proposals. After you expand and review t
 
 - `src/main.js` — browser UI and task workflow.
 - `src/style.css` — responsive dark interface.
-- `server.js` — local HTTP engine, GitHub read tools, model tool loop, proposal collection.
+- `server.js` — local HTTP engine, GitHub read tools, model tool loop, proposal collection, and approval-gated review-branch commits.
 - `vite.config.js` — development proxy from the browser to the local engine.
 - `.github/workflows/build.yml` — automated production build check.
 
 ## Security notes
 
-Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local server binds to loopback only and rejects cross-origin requests. Use a read-only GitHub token for this stage. Do not run untrusted repository code on a machine containing secrets.
+Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local server binds to loopback only and rejects cross-origin requests. Use a read-only GitHub token if you only want inspection. Grant Contents: Read and write only if you want the approval-gated branch feature. Do not run untrusted repository code on a machine containing secrets.
 
 ## Roadmap
 
 1. Read-only GitHub inspection and model tool loop — implemented.
 2. Reviewable proposals and explicit branch commits — implemented.
 3. Side-by-side diff review and isolated test/build execution.
-4. Isolated test/build execution.
-5. Cloud deployment, persistent jobs, and project memory.
-6. Stronger planning, independent review, and multi-step repair.
+4. Cloud deployment, persistent jobs, and project memory.
+5. Stronger planning, independent review, and multi-step repair.
