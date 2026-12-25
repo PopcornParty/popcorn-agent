@@ -99,8 +99,8 @@ const tools = [
   {type:'function',function:{name:'read_repository_file',description:'Read a text file from the connected GitHub repository. Use only paths returned by list_repository_files.',parameters:{type:'object',properties:{path:{type:'string'}},required:['path'],additionalProperties:false}}},
   {type:'function',function:{name:'propose_file_change',description:'Propose complete replacement contents for one file. This never writes to GitHub; the user reviews proposals separately.',parameters:{type:'object',properties:{path:{type:'string'},reason:{type:'string'},content:{type:'string'}},required:['path','reason','content'],additionalProperties:false}}}
 ];
-async function runAgent(input) {
-  const {repo,token,endpoint,model,apiKey,prompt} = input;
+async function runAgent(input, token) {
+  const {repo,endpoint,model,apiKey,prompt} = input;
   if (!validRepo(repo)) throw new Error('Repository must use owner/name format.');
   if (!token || token.length > 500) throw new Error('A GitHub token is required for this session.');
   if (!endpoint || !/^https:\/\//i.test(endpoint)) throw new Error('Use an HTTPS model API base URL.');
@@ -130,8 +130,8 @@ async function runAgent(input) {
   }
   return {answer:'The agent reached its tool-call safety limit for this run. Review the proposals and start a narrower follow-up task.',proposals:context.proposals,rounds:MAX_TOOL_ROUNDS};
 }
-async function applyProposals(input) {
-  const {repo,token,proposals,approved} = input;
+async function applyProposals(input, token) {
+  const {repo,proposals,approved} = input;
   if (approved !== true) throw new Error('Explicit approval is required before creating a review branch.');
   if (!validRepo(repo)) throw new Error('Repository must use owner/name format.');
   if (!token || token.length > 500) throw new Error('A GitHub token is required for this session.');
@@ -175,17 +175,18 @@ async function applyProposals(input) {
 
 const server = http.createServer(async (req,res) => {
   if (req.method === 'GET' && req.url === '/api/health') return json(res,200,{ok:true,service:'popcorn-agent-local-engine'});
-  if (req.method !== 'POST' || !['/api/agent','/api/apply'].includes(req.url)) return json(res,404,{error:'Not found'});
+  const routes = ['/api/agent','/api/apply','/api/github/start','/api/github/poll','/api/github/repos','/api/github/disconnect'];
+  if (req.method !== 'POST' || !routes.includes(req.url)) return json(res,404,{error:'Not found'});
   const origin = req.headers.origin;
   if (origin) {
     let allowedOrigin = false;
     try {
       const parsed = new URL(origin);
-      const localOrigin = parsed.protocol === 'http:' && parsed.port === '5173' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+      const localOrigin = parsed.protocol === 'http:' && parsed.port === '5173' && ['localhost','127.0.0.1'].includes(parsed.hostname);
       const forwardedHost = req.headers['x-forwarded-host'];
       const forwardedProto = req.headers['x-forwarded-proto'];
       const codespacesOrigin = typeof forwardedHost === 'string'
-        && /^[a-z0-9-]+-5173\.app\.github\.dev$/i.test(forwardedHost)
+        && /^[a-z0-9-]+-5173\\.app\\.github\\.dev$/i.test(forwardedHost)
         && forwardedProto === 'https'
         && origin === 'https://' + forwardedHost;
       allowedOrigin = localOrigin || codespacesOrigin;
@@ -194,8 +195,63 @@ const server = http.createServer(async (req,res) => {
   }
   try {
     const input = await readBody(req);
-    if (req.url === '/api/apply') return json(res,200,await applyProposals(input));
-    return json(res,200,await runAgent(input));
+    if (req.url === '/api/github/start') {
+      const sessionId = crypto.randomUUID() + crypto.randomUUID();
+      const response = await fetch('https://github.com/login/device/code', {
+        method:'POST',
+        headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({client_id:GITHUB_CLIENT_ID,scope:'offline_access'})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.device_code) throw new Error(data.error_description || data.error || 'GitHub could not start device authorization. Check that Device Flow is enabled.');
+      const flowId = crypto.randomUUID();
+      deviceFlows.set(flowId,{sessionId,deviceCode:data.device_code,interval:data.interval || 5,expiresAt:Date.now() + (data.expires_in || 900)*1000});
+      return json(res,200,{sessionId,flowId,userCode:data.user_code,verificationUri:data.verification_uri,expiresIn:data.expires_in || 900});
+    }
+    if (req.url === '/api/github/poll') {
+      const flow = deviceFlows.get(input.flowId);
+      if (!flow || flow.expiresAt <= Date.now()) { deviceFlows.delete(input.flowId); return json(res,200,{status:'expired'}); }
+      if (!input.sessionId || input.sessionId !== flow.sessionId) return json(res,403,{error:'This sign-in flow does not belong to this session.'});
+      if (flow.lastPoll && Date.now() - flow.lastPoll < flow.interval*1000) return json(res,200,{status:'pending',wait:Math.ceil(flow.interval - (Date.now()-flow.lastPoll)/1000)});
+      flow.lastPoll = Date.now();
+      const response = await fetch('https://github.com/login/oauth/access_token', {
+        method:'POST',
+        headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({client_id:GITHUB_CLIENT_ID,device_code:flow.deviceCode,grant_type:'urn:ietf:params:oauth:grant-type:device_code'})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (data.error === 'authorization_pending') return json(res,200,{status:'pending',wait:flow.interval});
+      if (data.error === 'slow_down') { flow.interval += 5; return json(res,200,{status:'pending',wait:flow.interval}); }
+      if (data.error) {
+        deviceFlows.delete(input.flowId);
+        return json(res,200,{status:data.error === 'expired_token' ? 'expired' : 'denied',message:data.error_description || data.error});
+      }
+      if (!data.access_token) throw new Error('GitHub did not return an access token.');
+      sessions.set(flow.sessionId,{token:data.access_token,expiresAt:Date.now() + (Number(data.expires_in) || 28800)*1000});
+      deviceFlows.delete(input.flowId);
+      const user = await githubApi('/user',data.access_token);
+      return json(res,200,{status:'connected',login:user.login,name:user.name || user.login});
+    }
+    if (req.url === '/api/github/repos') {
+      const session = sessions.get(input.sessionId);
+      if (!session || session.expiresAt <= Date.now()) { sessions.delete(input.sessionId); return json(res,401,{error:'GitHub session expired. Connect again.'}); }
+      const repos = [];
+      for (let page=1; page<=10; page++) {
+        const batch = await githubApi('/user/repos?per_page=100&page=' + page + '&sort=updated&affiliation=owner,collaborator,organization_member',session.token);
+        repos.push(...batch);
+        if (batch.length < 100) break;
+      }
+      return json(res,200,{repositories:repos.map(r=>({full_name:r.full_name,private:r.private,default_branch:r.default_branch,permissions:r.permissions || {}}))});
+    }
+    if (req.url === '/api/github/disconnect') {
+      sessions.delete(input.sessionId);
+      for (const [id,flow] of deviceFlows) if (flow.sessionId === input.sessionId) deviceFlows.delete(id);
+      return json(res,200,{ok:true});
+    }
+    const session = sessions.get(input.sessionId);
+    if (!session || session.expiresAt <= Date.now()) { sessions.delete(input.sessionId); return json(res,401,{error:'GitHub session expired. Connect again.'}); }
+    if (req.url === '/api/apply') return json(res,200,await applyProposals(input,session.token));
+    return json(res,200,await runAgent(input,session.token));
   } catch (error) { return json(res,400,{error:error.message || 'Agent request failed.'}); }
 });
 server.listen(PORT,'127.0.0.1',() => console.log('Popcorn Agent engine listening on http://127.0.0.1:' + PORT));
