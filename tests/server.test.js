@@ -82,3 +82,29 @@ test('other local web origins are rejected', async () => {
   });
   assert.equal(response.status, 403);
 });
+
+test('GitHub Codespaces preview origin is allowed only when forwarded host matches', async () => {
+  const allowed = await fetch(base + '/api/agent', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: 'https://abc123-5173.app.github.dev',
+      'x-forwarded-host': 'abc123-5173.app.github.dev',
+      'x-forwarded-proto': 'https'
+    },
+    body: JSON.stringify({})
+  });
+  assert.equal(allowed.status, 400, 'A matching Codespaces origin should reach request validation');
+
+  const rejected = await fetch(base + '/api/agent', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: 'https://abc123-5173.app.github.dev',
+      'x-forwarded-host': 'different-5173.app.github.dev',
+      'x-forwarded-proto': 'https'
+    },
+    body: JSON.stringify({})
+  });
+  assert.equal(rejected.status, 403, 'A mismatched forwarded host must be rejected');
+});
