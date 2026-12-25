@@ -75,7 +75,11 @@ async function runTool(name, args, context) {
     }
     const proposal = {path:args.path,reason:args.reason.slice(0,500),content:args.content,baseSha,baseContent};
     const existing = proposals.findIndex(item => item.path === args.path);
-    if (existing >= 0) proposals[existing] = proposal; else proposals.push(proposal);
+    if (existing >= 0) proposals[existing] = proposal;
+    else {
+      if (proposals.length >= 7) throw new Error('A task can propose at most 7 files for one review branch.');
+      proposals.push(proposal);
+    }
     return {accepted:true,note:'Saved as a review-only proposal. No repository file has been changed.'};
   }
   throw new Error('Unknown tool: ' + name);
