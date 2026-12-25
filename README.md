@@ -64,9 +64,9 @@ The installer is written to the `release` directory.
 3. Enter the one-time device code only at GitHub's official device sign-in page. The app never asks for your GitHub password or a personal access token.
 4. Choose a repository from the list.
 5. Install Ollama for Windows from https://ollama.com/download/windows.
-6. Open PowerShell and run `ollama pull qwen3.5:4b` once (about 4 GB download).
-7. Keep Ollama running, then use the default local endpoint and model in Connections & models.
-8. Start a task from the workspace.
+6. Open Popcorn Agent and go to **Connections & models**.
+7. Click **Download selected model** and wait for the download to finish (about 3.3–4 GB).
+8. Keep Ollama running, connect a repository, and start a task from the workspace.
 
 The default model API base URL is Ollama's local OpenAI-compatible endpoint, `http://127.0.0.1:11434/v1`; the engine calls `/chat/completions`. For remote providers, HTTPS is required.
 
