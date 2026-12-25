@@ -42,6 +42,17 @@ test('health endpoint reports the local engine', async () => {
   assert.ok(Array.isArray(data.localAI.models));
 });
 
+test('local model pull rejects invalid model identifiers', async () => {
+  const response = await fetch(base + '/api/ollama/pull', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+    body: JSON.stringify({ model: '../unexpected' })
+  });
+  assert.equal(response.status, 400);
+  const data = await response.json();
+  assert.match(data.error, /Invalid model name/);
+});
+
 test('unknown routes return 404', async () => {
   const response = await fetch(base + '/not-a-route');
   assert.equal(response.status, 404);
