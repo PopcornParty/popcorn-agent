@@ -1,17 +1,53 @@
 {
   "name": "popcorn-agent",
+  "productName": "Popcorn Agent",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
+  "main": "desktop/main.mjs",
   "scripts": {
     "dev": "concurrently -k \"npm:engine\" \"npm:vite\"",
     "engine": "node server.js",
     "vite": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "desktop": "electron .",
+    "dist": "npm run build && electron-builder --win nsis"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12",
     "vite": "^6.1.0"
+  },
+  "build": {
+    "appId": "com.popcornparty.agent",
+    "productName": "Popcorn Agent",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "server.js",
+      "dist/**/*",
+      "package.json"
+    ],
+    "artifactName": "Popcorn-Agent-Setup-${version}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "perMachine": false
+    }
   }
 }
