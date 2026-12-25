@@ -62,15 +62,18 @@ async function runTool(name, args, context) {
     if (!validPath(args.path)) throw new Error('Invalid repository file path.');
     if (typeof args.reason !== 'string' || typeof args.content !== 'string' || args.content.length > MAX_FILE_CHARS) throw new Error('A change proposal needs a reason and file content under 18,000 characters.');
     let baseSha = null;
+    let baseContent = '';
     try {
       const encodedPath = args.path.split('/').map(encodeURIComponent).join('/');
       const existingFile = await github('contents/' + encodedPath + '?ref=' + encodeURIComponent(context.defaultBranch),token);
-      if (existingFile.type !== 'file' || !existingFile.sha) throw new Error('The proposed path is not a normal file.');
+      if (existingFile.type !== 'file' || !existingFile.sha || !existingFile.content || existingFile.encoding !== 'base64') throw new Error('The proposed path is not a normal text file.');
+      if ((existingFile.size || 0) > MAX_FILE_CHARS) throw new Error('The existing file is too large for safe inline review. No proposal was saved.');
       baseSha = existingFile.sha;
+      baseContent = Buffer.from(existingFile.content,'base64').toString('utf8');
     } catch (error) {
       if (error.message !== 'Not Found') throw error;
     }
-    const proposal = {path:args.path,reason:args.reason.slice(0,500),content:args.content,baseSha};
+    const proposal = {path:args.path,reason:args.reason.slice(0,500),content:args.content,baseSha,baseContent};
     const existing = proposals.findIndex(item => item.path === args.path);
     if (existing >= 0) proposals[existing] = proposal; else proposals.push(proposal);
     return {accepted:true,note:'Saved as a review-only proposal. No repository file has been changed.'};
