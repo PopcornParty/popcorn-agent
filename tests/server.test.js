@@ -35,7 +35,11 @@ after(async () => {
 test('health endpoint reports the local engine', async () => {
   const response = await fetch(base + '/api/health');
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, service: 'popcorn-agent-local-engine' });
+  const data = await response.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.service, 'popcorn-agent-local-engine');
+  assert.equal(typeof data.localAI.online, 'boolean');
+  assert.ok(Array.isArray(data.localAI.models));
 });
 
 test('unknown routes return 404', async () => {
