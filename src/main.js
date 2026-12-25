@@ -51,7 +51,7 @@ function workspaceView() {
       <h1>Build something<br><em>worth shipping.</em></h1>
       <p class="subhead">Give your agent a goal. It will inspect the project, plan the work and help you turn proposed changes into reviewed branches.</p>
       <div class="connection-strip">
-        <div class="connection-item"><span class="connection-icon">⌘</span><div><b>GitHub</b><small>${state.connected ? esc(state.repo) : 'Not connected'}</small></div><span class="connection-state ${state.connected ? 'good' : ''}">${state.connected ? 'CONNECTED' : 'SET UP'}</span></div>
+        <div class="connection-item"><span class="connection-icon">⌘</span><div><b>GitHub</b><small>${state.sessionId && state.repo ? esc(state.repo) : state.githubLogin ? 'Choose a repository' : 'Not connected'}</small></div><span class="connection-state ${state.sessionId && state.repo ? 'good' : ''}">${state.sessionId && state.repo ? 'CONNECTED' : 'SET UP'}</span></div>
         <div class="divider"></div>
         <div class="connection-item"><span class="connection-icon ai">✳</span><div><b>Model provider</b><small>${state.model ? esc(state.model) : 'Not configured'}</small></div><span class="connection-state ${state.model ? 'good' : ''}">${state.model ? 'READY' : 'SET UP'}</span></div>
         <button class="arrow-btn" id="open-settings">→</button>
