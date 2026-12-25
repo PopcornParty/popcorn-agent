@@ -205,7 +205,7 @@ const server = http.createServer(async (req,res) => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.device_code) throw new Error(data.error_description || data.error || 'GitHub could not start device authorization. Check that Device Flow is enabled.');
       const flowId = crypto.randomUUID();
-      deviceFlows.set(flowId,{sessionId,deviceCode:data.device_code,interval:data.interval || 5,expiresAt:Date.now() + (data.expires_in || 900)*1000});
+      deviceFlows.set(flowId,{sessionId,deviceCode:data.device_code,interval:data.interval || 5,lastPoll:Date.now(),expiresAt:Date.now() + (data.expires_in || 900)*1000});
       return json(res,200,{sessionId,flowId,userCode:data.user_code,verificationUri:data.verification_uri,expiresIn:data.expires_in || 900});
     }
     if (req.url === '/api/github/poll') {
