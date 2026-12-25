@@ -121,19 +121,19 @@ async function applyProposals(input) {
   if (!Array.isArray(proposals) || proposals.length < 1 || proposals.length > 7) throw new Error('There must be between 1 and 7 reviewed proposals.');
   const repoInfo = await github(repo,token);
   const branch = repoInfo.default_branch;
+  const baseRef = await github('git/ref/heads/' + encodeURIComponent(branch),token);
+  const baseCommitSha = baseRef.object.sha;
   for (const item of proposals) {
     if (!validPath(item.path) || typeof item.content !== 'string' || item.content.length > MAX_FILE_CHARS) throw new Error('A proposal contains an invalid path or oversized file.');
     const encoded = item.path.split('/').map(encodeURIComponent).join('/');
     try {
-      const current = await github('contents/' + encoded + '?ref=' + encodeURIComponent(branch),token);
+      const current = await github('contents/' + encoded + '?ref=' + encodeURIComponent(baseCommitSha),token);
       if (!item.baseSha || current.sha !== item.baseSha) throw new Error('File changed since proposal: ' + item.path + '. Re-run the task and review a fresh proposal.');
     } catch (error) {
       if (error.message === 'Not Found' && item.baseSha === null) continue;
       throw error;
     }
   }
-  const baseRef = await github('git/ref/heads/' + encodeURIComponent(branch),token);
-  const baseCommitSha = baseRef.object.sha;
   const baseCommit = await github('git/commits/' + baseCommitSha,token);
   const blobs = [];
   for (const item of proposals) {
