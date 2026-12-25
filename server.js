@@ -186,7 +186,7 @@ const server = http.createServer(async (req,res) => {
       const forwardedHost = req.headers['x-forwarded-host'];
       const forwardedProto = req.headers['x-forwarded-proto'];
       const codespacesOrigin = typeof forwardedHost === 'string'
-        && /^[a-z0-9-]+-5173\\.app\\.github\\.dev$/i.test(forwardedHost)
+        && /^[a-z0-9-]+-5173\.app\.github\.dev$/i.test(forwardedHost)
         && forwardedProto === 'https'
         && origin === 'https://' + forwardedHost;
       allowedOrigin = localOrigin || codespacesOrigin;
