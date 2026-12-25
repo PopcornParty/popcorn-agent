@@ -73,3 +73,12 @@ test('creating a review branch requires explicit approval', async () => {
   const data = await response.json();
   assert.match(data.error, /Explicit approval is required/);
 });
+
+test('other local web origins are rejected', async () => {
+  const response = await fetch(base + '/api/agent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:8000' },
+    body: JSON.stringify({})
+  });
+  assert.equal(response.status, 403);
+});
