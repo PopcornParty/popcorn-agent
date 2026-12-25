@@ -8,7 +8,7 @@ A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-comp
 - Inspects the repository file tree and reads text files.
 - Runs a model tool-call loop so the model can inspect relevant files before answering.
 - Lets the model prepare complete file-change proposals for human review.
-- Shows task results and proposed file contents in the workspace.
+- Shows current and proposed file contents side by side for review.
 - Creates an atomic commit on a new review branch only after explicit in-app approval; never changes or merges the default branch.
 - Does not execute repository code.
 
@@ -57,6 +57,6 @@ Repository contents are untrusted input and are explicitly treated as data rathe
 
 1. Read-only GitHub inspection and model tool loop — implemented.
 2. Reviewable proposals and explicit branch commits — implemented.
-3. Side-by-side diff review and isolated test/build execution.
+3. Isolated test/build execution in a restricted runner.
 4. Cloud deployment, persistent jobs, and project memory.
 5. Stronger planning, independent review, and multi-step repair.
