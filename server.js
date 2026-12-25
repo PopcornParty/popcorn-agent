@@ -27,6 +27,22 @@ async function github(path, token) {
   if (!response.ok) throw new Error(body.message || ('GitHub returned HTTP ' + response.status));
   return body;
 }
+async function githubRequest(repo, path, token, method = 'GET', data) {
+  const response = await fetch('https://api.github.com/repos/' + repo + '/' + path, {
+    method,
+    headers: {
+      Authorization:'Bearer ' + token,
+      Accept:'application/vnd.github+json',
+      'X-GitHub-Api-Version':'2022-11-28',
+      'User-Agent':'Popcorn-Agent',
+      ...(data ? {'Content-Type':'application/json'} : {})
+    },
+    ...(data ? {body:JSON.stringify(data)} : {})
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.message || ('GitHub returned HTTP ' + response.status));
+  return body;
+}
 async function runTool(name, args, context) {
   const {repo,token,proposals} = context;
   if (name === 'list_repository_files') {
@@ -45,7 +61,16 @@ async function runTool(name, args, context) {
   if (name === 'propose_file_change') {
     if (!validPath(args.path)) throw new Error('Invalid repository file path.');
     if (typeof args.reason !== 'string' || typeof args.content !== 'string' || args.content.length > MAX_FILE_CHARS) throw new Error('A change proposal needs a reason and file content under 18,000 characters.');
-    const proposal = {path:args.path,reason:args.reason.slice(0,500),content:args.content};
+    let baseSha = null;
+    try {
+      const encodedPath = args.path.split('/').map(encodeURIComponent).join('/');
+      const existingFile = await github('contents/' + encodedPath + '?ref=' + encodeURIComponent(context.defaultBranch),token);
+      if (existingFile.type !== 'file' || !existingFile.sha) throw new Error('The proposed path is not a normal file.');
+      baseSha = existingFile.sha;
+    } catch (error) {
+      if (error.message !== 'Not Found') throw error;
+    }
+    const proposal = {path:args.path,reason:args.reason.slice(0,500),content:args.content,baseSha};
     const existing = proposals.findIndex(item => item.path === args.path);
     if (existing >= 0) proposals[existing] = proposal; else proposals.push(proposal);
     return {accepted:true,note:'Saved as a review-only proposal. No repository file has been changed.'};
@@ -88,9 +113,52 @@ async function runAgent(input) {
   }
   return {answer:'The agent reached its tool-call safety limit for this run. Review the proposals and start a narrower follow-up task.',proposals:context.proposals,rounds:MAX_TOOL_ROUNDS};
 }
+async function applyProposals(input) {
+  const {repo,token,proposals,approved} = input;
+  if (approved !== true) throw new Error('Explicit approval is required before creating a review branch.');
+  if (!validRepo(repo)) throw new Error('Repository must use owner/name format.');
+  if (!token || token.length > 500) throw new Error('A GitHub token is required for this session.');
+  if (!Array.isArray(proposals) || proposals.length < 1 || proposals.length > 7) throw new Error('There must be between 1 and 7 reviewed proposals.');
+  const repoInfo = await github(repo,token);
+  const branch = repoInfo.default_branch;
+  for (const item of proposals) {
+    if (!validPath(item.path) || typeof item.content !== 'string' || item.content.length > MAX_FILE_CHARS) throw new Error('A proposal contains an invalid path or oversized file.');
+    const encoded = item.path.split('/').map(encodeURIComponent).join('/');
+    try {
+      const current = await github('contents/' + encoded + '?ref=' + encodeURIComponent(branch),token);
+      if (!item.baseSha || current.sha !== item.baseSha) throw new Error('File changed since proposal: ' + item.path + '. Re-run the task and review a fresh proposal.');
+    } catch (error) {
+      if (error.message === 'Not Found' && item.baseSha === null) continue;
+      throw error;
+    }
+  }
+  const baseRef = await github('git/ref/heads/' + encodeURIComponent(branch),token);
+  const baseCommitSha = baseRef.object.sha;
+  const baseCommit = await github('git/commits/' + baseCommitSha,token);
+  const blobs = [];
+  for (const item of proposals) {
+    const blob = await githubRequest(repo,'git/blobs',token,'POST',{content:item.content,encoding:'utf-8'});
+    blobs.push({path:item.path,mode:'100644',type:'blob',sha:blob.sha});
+  }
+  const tree = await githubRequest(repo,'git/trees',token,'POST',{base_tree:baseCommit.tree.sha,tree:blobs});
+  const commit = await githubRequest(repo,'git/commits',token,'POST',{
+    message:'Popcorn Agent: reviewed changes',
+    tree:tree.sha,
+    parents:[baseCommitSha]
+  });
+  const branchName = 'popcorn-agent/task-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6);
+  await githubRequest(repo,'git/refs',token,'POST',{ref:'refs/heads/' + branchName,sha:commit.sha});
+  return {
+    branch:branchName,
+    commit:commit.sha,
+    url:'https://github.com/' + repo + '/tree/' + branchName,
+    note:'Created a separate review branch. The default branch was not changed or merged.'
+  };
+}
+
 const server = http.createServer(async (req,res) => {
   if (req.method === 'GET' && req.url === '/api/health') return json(res,200,{ok:true,service:'popcorn-agent-local-engine'});
-  if (req.method !== 'POST' || req.url !== '/api/agent') return json(res,404,{error:'Not found'});
+  if (req.method !== 'POST' || !['/api/agent','/api/apply'].includes(req.url)) return json(res,404,{error:'Not found'});
   const origin = req.headers.origin;
   if (origin) {
     let localOrigin = false;
@@ -100,7 +168,10 @@ const server = http.createServer(async (req,res) => {
     } catch {}
     if (!localOrigin) return json(res,403,{error:'Requests from other origins are not allowed.'});
   }
-  try { const input = await readBody(req); return json(res,200,await runAgent(input)); }
-  catch (error) { return json(res,400,{error:error.message || 'Agent request failed.'}); }
+  try {
+    const input = await readBody(req);
+    if (req.url === '/api/apply') return json(res,200,await applyProposals(input));
+    return json(res,200,await runAgent(input));
+  } catch (error) { return json(res,400,{error:error.message || 'Agent request failed.'}); }
 });
 server.listen(PORT,'127.0.0.1',() => console.log('Popcorn Agent engine listening on http://127.0.0.1:' + PORT));
