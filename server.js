@@ -171,7 +171,7 @@ const server = http.createServer(async (req,res) => {
     let localOrigin = false;
     try {
       const parsed = new URL(origin);
-      localOrigin = parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+      localOrigin = parsed.protocol === 'http:' && parsed.port === '5173' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
     } catch {}
     if (!localOrigin) return json(res,403,{error:'Requests from other origins are not allowed.'});
   }
