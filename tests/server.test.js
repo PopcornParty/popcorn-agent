@@ -62,3 +62,14 @@ test('invalid agent requests return a readable 400 error', async () => {
   const data = await response.json();
   assert.match(data.error, /Repository must use owner\/name format/);
 });
+
+test('creating a review branch requires explicit approval', async () => {
+  const response = await fetch(base + '/api/apply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+    body: JSON.stringify({ approved: false })
+  });
+  assert.equal(response.status, 400);
+  const data = await response.json();
+  assert.match(data.error, /Explicit approval is required/);
+});
