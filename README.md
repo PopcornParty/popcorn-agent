@@ -10,7 +10,7 @@ Codespaces runs the app and its local engine on a GitHub-hosted development mach
 2. Select **Code → Codespaces → Create codespace on main**.
 3. Wait for the environment to finish setup. It installs dependencies and starts the app.
 4. Open the forwarded **Popcorn Agent preview** port (5173) in your browser. The port is private to your Codespaces account by default.
-5. In **Connections & models**, connect your GitHub repository and enter your own compatible model provider details.
+5. In **Connections & models**, sign in with the GitHub App, choose an installed repository, and enter your own compatible model provider details.
 
 The Codespace may need to be started again if it is stopped. GitHub applies account-specific usage limits and may require an eligible plan; do not enable paid usage unless you understand the cost. Codespaces is a test environment, not permanent public hosting.
 
@@ -87,7 +87,7 @@ The agent can inspect files and prepare proposals. After you expand and review t
 
 ## Security notes
 
-Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local engine binds to loopback only and validates requests from the local Vite origin or a matching GitHub Codespaces preview origin. The desktop renderer runs with context isolation, sandboxing, and Node integration disabled. Use a read-only GitHub token if you only want inspection. Grant Contents: Read and write only if you want the approval-gated branch feature. Do not run untrusted repository code on a machine containing secrets.
+Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local engine binds to loopback only and validates requests from the local Vite origin or a matching GitHub Codespaces preview origin. The desktop renderer runs with context isolation, sandboxing, and Node integration disabled. The GitHub App requests only repository Metadata (read) and Contents (read/write). Keep the installation restricted to repositories you actually want the agent to access. The GitHub user access token is kept in engine memory; Codespaces runs that engine in GitHub's cloud, while the desktop app runs it locally. Do not run untrusted repository code on a machine containing secrets.
 
 ## Roadmap
 
@@ -95,5 +95,6 @@ Repository contents are untrusted input and are explicitly treated as data rathe
 2. Reviewable proposals and explicit branch commits — implemented.
 3. Windows desktop shell and installer pipeline — in progress.
 4. GitHub Codespaces browser testing — configured; user must create a Codespace.
+5. GitHub App Device Flow sign-in and installed-repository picker — implemented; pending end-to-end user verification.
 5. Isolated test/build execution in a restricted runner.
 6. Local workspace access, persistent jobs, stronger planning, independent review, and multi-step repair.
