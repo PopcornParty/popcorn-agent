@@ -1,0 +1,29 @@
+{
+  "name": "Popcorn Agent cloud workspace",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [
+    5173,
+    8787
+  ],
+  "portsAttributes": {
+    "5173": {
+      "label": "Popcorn Agent preview",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    },
+    "8787": {
+      "label": "Popcorn Agent engine",
+      "onAutoForward": "ignore",
+      "visibility": "private"
+    }
+  },
+  "postCreateCommand": "npm install",
+  "postStartCommand": "bash -lc 'if ! pgrep -f \"node server.js\" >/dev/null; then npm run dev > /tmp/popcorn-agent.log 2>&1 & fi'",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint"
+      ]
+    }
+  }
+}
