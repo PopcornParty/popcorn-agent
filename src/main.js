@@ -29,7 +29,7 @@ function render() {
         <button class="nav ${state.tab === 'activity' ? 'active' : ''}" data-tab="activity"><span>◷</span> Activity <i class="count">${state.tasks.length}</i></button>
         <button class="nav ${state.tab === 'settings' ? 'active' : ''}" data-tab="settings"><span>⚙</span> Connections & models</button>
         <div class="sidebar-bottom">
-          <div class="status-line"><span class="status-dot"></span> <span id="engine-status">${state.engineOnline === null ? 'Checking engine…' : state.engineOnline ? 'Engine online' : 'Engine offline · run npm run dev'}</span></div>
+          <div class="status-line"><span class="status-dot"></span> <span id="engine-status">${state.engineOnline === null ? 'Checking engine…' : state.engineOnline ? 'Engine online' : 'Engine offline · restart Popcorn Agent'}</span></div>
           <div class="user-card"><div class="avatar">P</div><div><b>PopcornParty</b><small>Personal workspace</small></div><span class="more">···</span></div>
         </div>
       </aside>
@@ -46,7 +46,7 @@ function workspaceView() {
     <section class="welcome">
       <div class="eyebrow"><span class="spark">✳</span> YOUR AUTONOMOUS DEVELOPMENT WORKSPACE</div>
       <h1>Build something<br><em>worth shipping.</em></h1>
-      <p class="subhead">Give your agent a goal. It will inspect the project, plan the work and help you turn changes into tested commits.</p>
+      <p class="subhead">Give your agent a goal. It will inspect the project, plan the work and help you turn proposed changes into reviewed branches.</p>
       <div class="connection-strip">
         <div class="connection-item"><span class="connection-icon">⌘</span><div><b>GitHub</b><small>${state.connected ? esc(state.repo) : 'Not connected'}</small></div><span class="connection-state ${state.connected ? 'good' : ''}">${state.connected ? 'CONNECTED' : 'SET UP'}</span></div>
         <div class="divider"></div>
@@ -62,10 +62,10 @@ function workspaceView() {
       ${resultView()}
     </section>
     <section class="lower-grid">
-      <div class="panel"><div class="panel-head"><div><span class="panel-kicker">01 / WORKFLOW</span><h3>From idea to verified change</h3></div><span class="muted-tag">DESIGNED FOR REAL PROJECTS</span></div><div class="steps"><div class="step"><span>01</span><b>Understand</b><small>Map files, dependencies and project conventions.</small></div><div class="step"><span>02</span><b>Plan</b><small>Break the goal into small, verifiable steps.</small></div><div class="step"><span>03</span><b>Implement</b><small>Make focused edits and explain every change.</small></div><div class="step"><span>04</span><b>Verify</b><small>Run checks and report what passed or failed.</small></div></div></div>
+      <div class="panel"><div class="panel-head"><div><span class="panel-kicker">01 / WORKFLOW</span><h3>From idea to verified change</h3></div><span class="muted-tag">DESIGNED FOR REAL PROJECTS</span></div><div class="steps"><div class="step"><span>01</span><b>Understand</b><small>Map files, dependencies and project conventions.</small></div><div class="step"><span>02</span><b>Plan</b><small>Break the goal into small, verifiable steps.</small></div><div class="step"><span>03</span><b>Implement</b><small>Make focused edits and explain every change.</small></div><div class="step"><span>04</span><b>Verify</b><small>Prepare verification steps and report what still needs testing.</small></div></div></div>
       <div class="panel limits-panel"><span class="panel-kicker">02 / TRANSPARENCY</span><h3>No fake “unlimited” claims.</h3><p>Popcorn Agent won't add its own arbitrary message counter. Model APIs, free tiers, GitHub and cloud hosting still have provider limits or costs.</p><div class="limit-note"><span>↗</span> Provider usage is shown honestly; no hidden paid fallback.</div></div>
     </section>
-    <div class="footer-note">POPcorn AGENT <span>BUILD 0.2.0 · LOCAL ENGINE</span><span class="right-note">MADE TO SHIP, NOT JUST GENERATE</span></div>`;
+    <div class="footer-note">POPcorn AGENT <span>BUILD 0.3.0 · DESKTOP + LOCAL ENGINE</span><span class="right-note">MADE TO SHIP, NOT JUST GENERATE</span></div>`;
 }
 
 function settingsView() {
@@ -122,7 +122,7 @@ function saveModel() {
   state.model = document.querySelector('#model-input').value.trim();
   state.apiKey = document.querySelector('#api-key').value.trim();
   const status = document.querySelector('#model-status');
-  status.textContent = state.endpoint && state.model && state.apiKey ? 'Settings held in memory for this tab. Model gateway is not implemented yet.' : 'Enter an endpoint, model ID and API key.';
+  status.textContent = state.endpoint && state.model && state.apiKey ? 'Settings held in memory for this tab. Model settings saved in memory for this session.' : 'Enter an endpoint, model ID and API key.';
   if (state.endpoint && state.model && state.apiKey) render();
 }
 
@@ -221,7 +221,7 @@ async function checkEngine() {
     state.engineOnline = false;
   }
   const status = document.querySelector('#engine-status');
-  if (status) status.textContent = state.engineOnline ? 'Engine online' : 'Engine offline · run npm run dev';
+  if (status) status.textContent = state.engineOnline ? 'Engine online' : 'Engine offline · restart Popcorn Agent';
 }
 
 render();
