@@ -9,8 +9,8 @@ const state = {
   githubLogin: '',
   repositories: [],
   provider: 'openai-compatible',
-  endpoint: '',
-  model: '',
+  endpoint: 'http://127.0.0.1:11434/v1',
+  model: 'qwen3.5:4b',
   apiKey: '',
   tasks: [],
   latestResult: null,
@@ -24,8 +24,8 @@ Object.assign(state, {
   sessionId: savedSession.sessionId || '',
   githubLogin: savedSession.githubLogin || '',
   repo: savedSession.repo || '',
-  endpoint: savedSession.endpoint || '',
-  model: savedSession.model || '',
+  endpoint: savedSession.endpoint || 'http://127.0.0.1:11434/v1',
+  model: savedSession.model || 'qwen3.5:4b',
   apiKey: savedSession.apiKey || ''
 });
 function persistSession() {
@@ -72,7 +72,7 @@ function workspaceView() {
       <div class="connection-strip">
         <div class="connection-item"><span class="connection-icon">⌘</span><div><b>GitHub</b><small>${state.sessionId && state.repo ? esc(state.repo) : state.githubLogin ? 'Choose a repository' : 'Not connected'}</small></div><span class="connection-state ${state.sessionId && state.repo ? 'good' : ''}">${state.sessionId && state.repo ? 'CONNECTED' : 'SET UP'}</span></div>
         <div class="divider"></div>
-        <div class="connection-item"><span class="connection-icon ai">✳</span><div><b>Model provider</b><small>${state.model ? esc(state.model) : 'Not configured'}</small></div><span class="connection-state ${state.model ? 'good' : ''}">${state.model ? 'READY' : 'SET UP'}</span></div>
+        <div class="connection-item"><span class="connection-icon ai">✳</span><div><b>Local AI</b><small>${esc(state.model)} · Ollama</small></div><span class="connection-state good">LOCAL</span></div>
         <button class="arrow-btn" id="open-settings">→</button>
       </div>
       <div class="composer-wrap">
@@ -95,7 +95,7 @@ function settingsView() {
     <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub sign-in stays in the engine's memory; model credentials stay in this tab for the current session.</p>
       <div class="settings-grid">
         <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub account</h3></div><span class="badge">GITHUB APP</span></div><p class="field-help">Sign in securely through GitHub. Popcorn Agent never asks for your GitHub password or a personal access token. Access is limited to repositories where you installed this app.</p>${state.githubLogin ? '<div class="connected-account">Connected as <b>'+esc(state.githubLogin)+'</b></div><label>Choose repository</label><select id="repo-select"><option value="">Select a repository…</option>'+state.repositories.map(r=>'<option value="'+esc(r.full_name)+'" '+(state.repo===r.full_name?'selected':'')+'>'+esc(r.full_name)+(r.private?' · private':'')+'</option>').join('')+'</select><button class="secondary-btn" id="refresh-repos">Refresh repositories</button> <button class="secondary-btn" id="disconnect-github">Disconnect</button>' : '<button class="secondary-btn" id="connect-github">Connect GitHub ↗</button>'}<div class="inline-status" id="github-status">${state.githubLogin ? (state.repo ? 'Repository selected: '+esc(state.repo) : 'Choose a repository to begin.') : ''}</div><div id="device-flow-box"></div><p class="field-help">Permissions: repository metadata (read) and contents (read/write). Approval is still required before a new branch is created.</p></div>
-        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / INTELLIGENCE</span><h3>AI model provider</h3></div><span class="badge">OPENAI-COMPATIBLE</span></div><label>API base URL</label><input id="endpoint-input" placeholder="https://api.example.com/v1" value="${esc(state.endpoint)}"><label>Model ID</label><input id="model-input" placeholder="model-name" value="${esc(state.model)}"><label>API key</label><input id="api-key" type="password" autocomplete="off" value="${esc(state.apiKey)}" placeholder="Provider API key (session only)"><p class="field-help">Use the provider's HTTPS API base URL (for example, ending in /v1). The local engine calls its chat-completions endpoint. Provider quotas and pricing apply; credentials are never written to this repository.</p><button class="secondary-btn" id="save-model">Save model settings</button><div class="inline-status" id="model-status"></div></div>
+        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / BUILT-IN INTELLIGENCE</span><h3>Local AI model</h3></div><span class="badge">NO API KEY</span></div><p class="field-help">Popcorn Agent uses Ollama to run an open coding model directly on your Windows PC. No provider account or API key. First install Ollama, then download the model once.</p><label>Local model endpoint</label><input id="endpoint-input" value="${esc(state.endpoint)}"><label>Model</label><input id="model-input" value="${esc(state.model)}"><p class="field-help">Recommended starting model: Qwen 3.5 4B (about 4 GB download). Your RTX 5060 8 GB is supported by Ollama. Larger projects may take longer and a small local model can still make mistakes.</p><button class="secondary-btn" id="save-model">Save local model settings</button><div class="inline-status" id="model-status">Ollama must be running at 127.0.0.1:11434 on this PC. Codespaces cannot use your PC's GPU.</div><p class="field-help">Install Ollama from <a href="https://ollama.com/download/windows" target="_blank" rel="noopener noreferrer">ollama.com/download/windows</a>, then run <code>ollama pull qwen3.5:4b</code> once in PowerShell.</p></div>
       </div>
       <div class="panel safety-card"><span class="panel-kicker">03 / EXECUTION POLICY</span><h3>Review before running code</h3><p>Repository files are untrusted input. A future runner must isolate builds, restrict network access and keep secrets outside the execution environment. Changes should be reviewed before they are pushed.</p></div>
     </section>`;
@@ -164,11 +164,11 @@ async function disconnectGithub(){
 function saveModel() {
   state.endpoint = document.querySelector('#endpoint-input').value.trim().replace(/\/$/, '');
   state.model = document.querySelector('#model-input').value.trim();
-  state.apiKey = document.querySelector('#api-key').value.trim();
+  state.apiKey = '';
   persistSession();
   const status = document.querySelector('#model-status');
-  status.textContent = state.endpoint && state.model && state.apiKey ? 'Settings held in memory for this tab. Model settings saved in memory for this session.' : 'Enter an endpoint, model ID and API key.';
-  if (state.endpoint && state.model && state.apiKey) render();
+  status.textContent = state.endpoint && state.model ? 'Local model settings saved for this browser tab.' : 'Enter the local endpoint and model name.';
+  if (state.endpoint && state.model) render();
 }
 
 function resultView() {
@@ -206,7 +206,7 @@ async function startTask() {
   if (!prompt || state.busy) { input.focus(); return; }
   const missing = [];
   if (!state.sessionId || !state.repo) missing.push('GitHub account and repository');
-  if (!state.endpoint || !state.model || !state.apiKey) missing.push('AI model');
+  if (!state.endpoint || !state.model) missing.push('local AI model settings');
   if (missing.length) {
     state.latestResult = {error:'Configure ' + missing.join(' and ') + ' in Connections & models before starting a task.'};
     render(); return;
@@ -219,7 +219,7 @@ async function startTask() {
     const response = await fetch('/api/agent', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({sessionId:state.sessionId,repo:state.repo,endpoint:state.endpoint,model:state.model,apiKey:state.apiKey,prompt})
+      body:JSON.stringify({sessionId:state.sessionId,repo:state.repo,endpoint:state.endpoint,model:state.model,apiKey:'ollama',prompt})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'The local agent engine returned an error.');
