@@ -10,7 +10,7 @@ Codespaces runs the app and its local engine on a GitHub-hosted development mach
 2. Select **Code → Codespaces → Create codespace on main**.
 3. Wait for the environment to finish setup. It installs dependencies and starts the app.
 4. Open the forwarded **Popcorn Agent preview** port (5173) in your browser. The port is private to your Codespaces account by default.
-5. In **Connections & models**, sign in with the GitHub App, choose an installed repository, and use the local model installed on that Codespace (if one is available). Your Windows PC's GPU is not available inside Codespaces.
+5. In **Connections & models**, sign in with the GitHub App and choose a repository. Codespaces can preview the interface, but your Windows PC's GPU is not available inside Codespaces; local model inference must run in the Windows desktop app.
 
 The Codespace may need to be started again if it is stopped. GitHub applies account-specific usage limits and may require an eligible plan; do not enable paid usage unless you understand the cost. Codespaces is a test environment, not permanent public hosting.
 
@@ -66,7 +66,7 @@ The installer is written to the `release` directory.
 5. Install Ollama for Windows from https://ollama.com/download/windows.
 6. Open PowerShell and run `ollama pull qwen3.5:4b` once (about 4 GB download).
 7. Keep Ollama running, then use the default local endpoint and model in Connections & models.
-8. Connect a repository and start a task from the workspace.
+8. Start a task from the workspace.
 
 The default model API base URL is Ollama's local OpenAI-compatible endpoint, `http://127.0.0.1:11434/v1`; the engine calls `/chat/completions`. For remote providers, HTTPS is required.
 
