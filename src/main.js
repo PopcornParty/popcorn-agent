@@ -72,7 +72,7 @@ function settingsView() {
   return `
     <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub access and model credentials are held in this tab and sent only when a task runs. The local engine does not persist them.</p>
       <div class="settings-grid">
-        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub repository</h3></div><span class="badge">GITHUB API</span></div><label>Repository</label><input id="repo-input" placeholder="PopcornParty/your-repository" value="${esc(state.repo)}"><label>Personal access token</label><input id="github-token" type="password" autocomplete="off" placeholder="ghp_… (session only)"><p class="field-help">Use a fine-grained token limited to the one repository. Start with Contents: Read-only. Write access will be added only when branch editing is implemented.</p><button class="secondary-btn" id="save-github">Save connection</button><div class="inline-status" id="github-status"></div></div>
+        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub repository</h3></div><span class="badge">GITHUB API</span></div><label>Repository</label><input id="repo-input" placeholder="PopcornParty/your-repository" value="${esc(state.repo)}"><label>Personal access token</label><input id="github-token" type="password" autocomplete="off" placeholder="ghp_… (session only)"><p class="field-help">Use a fine-grained token limited to this repository. Contents: Read-only is enough to inspect. Contents: Read and write is required only if you choose to create a review branch after inspecting proposals. The default branch is never changed.</p><button class="secondary-btn" id="save-github">Save connection</button><div class="inline-status" id="github-status"></div></div>
         <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / INTELLIGENCE</span><h3>AI model provider</h3></div><span class="badge">OPENAI-COMPATIBLE</span></div><label>API base URL</label><input id="endpoint-input" placeholder="https://api.example.com/v1" value="${esc(state.endpoint)}"><label>Model ID</label><input id="model-input" placeholder="model-name" value="${esc(state.model)}"><label>API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Provider API key (session only)"><p class="field-help">Use the provider's HTTPS API base URL (for example, ending in /v1). The local engine calls its chat-completions endpoint. Provider quotas and pricing apply; credentials are never written to this repository.</p><button class="secondary-btn" id="save-model">Save model settings</button><div class="inline-status" id="model-status"></div></div>
       </div>
       <div class="panel safety-card"><span class="panel-kicker">03 / EXECUTION POLICY</span><h3>Review before running code</h3><p>Repository files are untrusted input. A future runner must isolate builds, restrict network access and keep secrets outside the execution environment. Changes should be reviewed before they are pushed.</p></div>
@@ -93,6 +93,10 @@ function bind() {
   document.querySelector('#save-github')?.addEventListener('click', saveGithub);
   document.querySelector('#save-model')?.addEventListener('click', saveModel);
   document.querySelector('#start-task')?.addEventListener('click', startTask);
+  const reviewApproval = document.querySelector('#review-approval');
+  const applyButton = document.querySelector('#apply-proposals');
+  reviewApproval?.addEventListener('change', () => { if (applyButton) applyButton.disabled = !reviewApproval.checked; });
+  applyButton?.addEventListener('click', applyProposals);
 }
 
 async function saveGithub() {
@@ -129,12 +133,21 @@ function resultView() {
     <details class="proposal"><summary><b>${esc(item.path)}</b><span>REVIEW PROPOSAL ${index + 1}</span></summary>
       <p>${esc(item.reason)}</p><pre>${esc(item.content)}</pre>
     </details>`).join('');
+  const applyControls = proposals && !result.applyResult ? `
+    <div class="apply-controls">
+      <label><input type="checkbox" id="review-approval"> I have reviewed the proposed file contents.</label>
+      <button class="secondary-btn" id="apply-proposals" disabled>Create a separate review branch ↗</button>
+    </div>` : '';
+  const applied = result.applyResult ? `
+    <div class="apply-success"><b>Review branch created.</b><p>${esc(result.applyResult.note)}</p><a href="${esc(result.applyResult.url)}" target="_blank" rel="noopener noreferrer">Open branch on GitHub ↗</a></div>` : '';
   return `
     <section class="panel result-panel" aria-live="polite">
       <div class="panel-head"><div><span class="panel-kicker">AGENT RESULT</span><h3>${result.error ? 'Task could not run' : 'Task response'}</h3></div><span class="badge">${result.error ? 'ERROR' : 'COMPLETE'}</span></div>
       <div class="result-answer">${esc(result.error || result.answer || '')}</div>
       ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · NOT APPLIED</div>' + proposals + '</div>' : ''}
-      <p class="result-footnote">The agent can inspect files and prepare proposals. It does not execute code or write to GitHub yet.</p>
+      ${result.applyError ? '<p class="apply-error">' + esc(result.applyError) + '</p>' : ''}
+      ${applyControls}${applied}
+      <p class="result-footnote">The agent does not execute repository code. Approved proposals are committed only to a new branch; your default branch is never changed.</p>
     </section>`;
 }
 
@@ -171,6 +184,29 @@ async function startTask() {
     state.tab = 'workspace';
     render();
   }
+}
+
+async function applyProposals() {
+  const proposals = state.latestResult?.proposals || [];
+  if (!proposals.length) return;
+  const approved = window.confirm('Create a new review branch containing these exact proposed file changes? This requires Contents: Read and write permission. Your default branch will not be changed or merged.');
+  if (!approved) return;
+  const button = document.querySelector('#apply-proposals');
+  if (button) { button.disabled = true; button.textContent = 'Creating branch…'; }
+  try {
+    const response = await fetch('/api/apply', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({repo:state.repo,token:state.token,proposals,approved:true})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'GitHub could not create the review branch.');
+    state.latestResult.applyResult = data;
+    state.latestResult.applyError = '';
+  } catch (error) {
+    state.latestResult.applyError = error.message;
+  }
+  render();
 }
 
 async function checkEngine() {
