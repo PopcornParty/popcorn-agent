@@ -103,12 +103,10 @@ async function runAgent(input, token) {
   const {repo,endpoint,model,apiKey,prompt} = input;
   if (!validRepo(repo)) throw new Error('Repository must use owner/name format.');
   if (!token || token.length > 500) throw new Error('A GitHub token is required for this session.');
-  if (!endpoint || !/^https?:\/\//i.test(endpoint)) throw new Error('Enter a valid local or HTTPS model endpoint.');
+  if (!endpoint || !model || typeof prompt !== 'string' || !prompt.trim()) throw new Error('Local model, endpoint and task are required.');
   const parsedEndpoint = new URL(endpoint);
-  if (parsedEndpoint.protocol === 'http:' && !['127.0.0.1','localhost'].includes(parsedEndpoint.hostname)) throw new Error('Unencrypted HTTP is allowed only for a local model on this PC.');
-  if (!model || typeof prompt !== 'string' || !prompt.trim()) throw new Error('Model and task are required.');
+  if (parsedEndpoint.protocol !== 'http:' || !['127.0.0.1','localhost'].includes(parsedEndpoint.hostname) || parsedEndpoint.port !== '11434') throw new Error('Popcorn Agent currently connects only to the local Ollama service on port 11434.');
   const base = endpoint.replace(/\/$/,'');
-  const modelKey = apiKey || 'ollama';
   const repoInfo = await github(repo,token);
   const context = {repo,token,defaultBranch:repoInfo.default_branch,proposals:[]};
   const messages = [
@@ -116,7 +114,7 @@ async function runAgent(input, token) {
     {role:'user',content:prompt.trim().slice(0,12000)}
   ];
   for (let round=0; round<MAX_TOOL_ROUNDS; round++) {
-    const response = await fetch(base + '/chat/completions',{method:'POST',headers:{Authorization:'Bearer ' + modelKey,'Content-Type':'application/json'},body:JSON.stringify({model,messages,tools,tool_choice:'auto',temperature:0.2})});
+    const response = await fetch(base + '/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,messages,tools,tool_choice:'auto',temperature:0.2})});
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error((payload.error && payload.error.message) || ('Model provider returned HTTP ' + response.status));
     const message = payload.choices && payload.choices[0] && payload.choices[0].message;
@@ -188,7 +186,7 @@ const server = http.createServer(async (req,res) => {
     } catch {}
     return json(res,200,{ok:true,service:'popcorn-agent-local-engine',localAI});
   }
-  const routes = ['/api/agent','/api/apply','/api/github/start','/api/github/poll','/api/github/repos','/api/github/disconnect'];
+  const routes = ['/api/agent','/api/apply','/api/github/start','/api/github/poll','/api/github/repos','/api/github/disconnect','/api/ollama/pull'];
   if (req.method !== 'POST' || !routes.includes(req.url)) return json(res,404,{error:'Not found'});
   const origin = req.headers.origin;
   if (origin) {
@@ -208,6 +206,25 @@ const server = http.createServer(async (req,res) => {
   }
   try {
     const input = await readBody(req);
+    if (req.url === '/api/ollama/pull') {
+      const modelName = typeof input.model === 'string' ? input.model.trim() : '';
+      if (!/^[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)?$/.test(modelName)) throw new Error('Invalid model name.');
+      const pull = await fetch('http://127.0.0.1:11434/api/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:modelName,stream:true})});
+      if (!pull.ok || !pull.body) {
+        const details = await pull.json().catch(() => ({}));
+        throw new Error(details.error || 'Ollama could not start the model download. Is Ollama installed and running?');
+      }
+      res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      const reader = pull.body.getReader();
+      try {
+        while (true) {
+          const {done,value} = await reader.read();
+          if (done) break;
+          if (!res.write(Buffer.from(value))) await new Promise(resolve => res.once('drain',resolve));
+        }
+      } finally { reader.releaseLock(); }
+      return res.end();
+    }
     if (req.url === '/api/github/start') {
       const sessionId = crypto.randomUUID() + crypto.randomUUID();
       const response = await fetch('https://github.com/login/device/code', {
