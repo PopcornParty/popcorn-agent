@@ -1,10 +1,14 @@
-import http from 'node:http';
+import http from 'node:http';\nimport crypto from 'node:crypto';
 
 const PORT = Number(process.env.AGENT_PORT || 8787);
 const MAX_BODY = 1000000;
 const MAX_TOOL_ROUNDS = 7;
 const MAX_FILE_CHARS = 18000;
 const MAX_TREE_ITEMS = 180;
+const GITHUB_CLIENT_ID = 'Iv23liKjhsg7mOvnRvLS';
+const sessions = new Map();
+const deviceFlows = new Map();
+const SESSION_TTL = 8 * 60 * 60 * 1000;
 
 const json = (res, status, data) => {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -23,6 +27,12 @@ async function github(path, token) {
   const response = await fetch('https://api.github.com/repos/' + path, {
     headers: {Authorization:'Bearer ' + token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'Popcorn-Agent'}
   });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.message || ('GitHub returned HTTP ' + response.status));
+  return body;
+}
+async function githubApi(path, token) {
+  const response = await fetch('https://api.github.com' + path, {headers:{Authorization:'Bearer ' + token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'Popcorn-Agent'}});
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.message || ('GitHub returned HTTP ' + response.status));
   return body;
