@@ -29,7 +29,7 @@ function render() {
         <button class="nav ${state.tab === 'activity' ? 'active' : ''}" data-tab="activity"><span>◷</span> Activity <i class="count">${state.tasks.length}</i></button>
         <button class="nav ${state.tab === 'settings' ? 'active' : ''}" data-tab="settings"><span>⚙</span> Connections & models</button>
         <div class="sidebar-bottom">
-          <div class="status-line"><span class="status-dot"></span> <span id="engine-status">Checking engine…</span></div>
+          <div class="status-line"><span class="status-dot"></span> <span id="engine-status">${state.engineOnline === null ? 'Checking engine…' : state.engineOnline ? 'Engine online' : 'Engine offline · run npm run dev'}</span></div>
           <div class="user-card"><div class="avatar">P</div><div><b>PopcornParty</b><small>Personal workspace</small></div><span class="more">···</span></div>
         </div>
       </aside>
