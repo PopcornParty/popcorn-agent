@@ -92,7 +92,14 @@ const server = http.createServer(async (req,res) => {
   if (req.method === 'GET' && req.url === '/api/health') return json(res,200,{ok:true,service:'popcorn-agent-local-engine'});
   if (req.method !== 'POST' || req.url !== '/api/agent') return json(res,404,{error:'Not found'});
   const origin = req.headers.origin;
-  if (origin && !/^http:\/\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin)) return json(res,403,{error:'Requests from other origins are not allowed.'});
+  if (origin) {
+    let localOrigin = false;
+    try {
+      const parsed = new URL(origin);
+      localOrigin = parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+    } catch {}
+    if (!localOrigin) return json(res,403,{error:'Requests from other origins are not allowed.'});
+  }
   try { const input = await readBody(req); return json(res,200,await runAgent(input)); }
   catch (error) { return json(res,400,{error:error.message || 'Agent request failed.'}); }
 });
