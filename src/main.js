@@ -190,20 +190,25 @@ async function downloadModel() {
     const reader=response.body.getReader();
     const decoder=new TextDecoder();
     let pending='';
+    let sawSuccess=false;
+    const handleProgress=(line)=>{
+      if(!line.trim())return;
+      const progress=JSON.parse(line);
+      if(progress.error)throw new Error(progress.error);
+      if(progress.status==='success')sawSuccess=true;
+      const total=Number(progress.total)||0, completed=Number(progress.completed)||0;
+      status.textContent=total>0?(progress.status||'Downloading model')+' · '+Math.round(completed/total*100)+'%':(progress.status||'Preparing model…');
+    };
     while(true){
       const {done,value}=await reader.read();
       if(done)break;
       pending+=decoder.decode(value,{stream:true});
-      const lines=pending.split('\n');pending=lines.pop()||'';
-      for(const line of lines){
-        if(!line.trim())continue;
-        const progress=JSON.parse(line);
-        if(progress.error)throw new Error(progress.error);
-        const total=Number(progress.total)||0, completed=Number(progress.completed)||0;
-        status.textContent=total>0?(progress.status||'Downloading model')+' · '+Math.round(completed/total*100)+'%':(progress.status||'Preparing model…');
-      }
+      const lines=pending.split('\\n');pending=lines.pop()||'';
+      for(const line of lines)handleProgress(line);
     }
-    if(pending.trim()) { const finalProgress=JSON.parse(pending); if(finalProgress.error) throw new Error(finalProgress.error); }
+    pending+=decoder.decode();
+    if(pending.trim())handleProgress(pending);
+    if(!sawSuccess)throw new Error('Ollama ended the download stream without confirming success. Check Ollama and try again.');
     status.textContent='Model download complete. Checking Ollama…';
     await checkEngine();
     status.textContent=state.localModels.some(name=>name===state.model||name.startsWith(state.model+':'))?'Model installed and ready: '+state.model:'Download finished. Refresh the page if the model is not listed yet.';
