@@ -53,6 +53,17 @@ test('local model pull rejects invalid model identifiers', async () => {
   assert.match(data.error, /Invalid model name/);
 });
 
+test('oversized request bodies are rejected', async () => {
+  const response = await fetch(base + '/api/github/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+    body: JSON.stringify({ payload: 'x'.repeat(1_000_001) })
+  });
+  assert.equal(response.status, 400);
+  const data = await response.json();
+  assert.match(data.error, /Request is too large/);
+});
+
 test('unknown routes return 404', async () => {
   const response = await fetch(base + '/not-a-route');
   assert.equal(response.status, 404);
