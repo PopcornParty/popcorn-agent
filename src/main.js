@@ -251,6 +251,16 @@ async function startTask() {
     state.latestResult = {error:'Configure ' + missing.join(' and ') + ' in Connections & models before starting a task.'};
     render(); return;
   }
+  await checkEngine();
+  const installedModel = state.localModels.some(name => name === state.model || name.startsWith(state.model + ':'));
+  if (!state.localAIOnline) {
+    state.latestResult = {error:'Ollama is not running on the same computer as the Popcorn Agent engine. Install and open Ollama, then try again. The GitHub Codespaces preview cannot use your Windows PC GPU.'};
+    render(); return;
+  }
+  if (!installedModel) {
+    state.latestResult = {error:'The selected model is not installed yet. Open Connections & models and click Download selected model.'};
+    render(); return;
+  }
   state.busy = true;
   state.latestResult = {answer:'Inspecting the repository and working through your task…',proposals:[]};
   state.tasks.unshift({title:prompt,time:new Date().toLocaleString(),status:'RUNNING'});
