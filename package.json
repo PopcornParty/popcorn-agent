@@ -1,14 +1,17 @@
 {
   "name": "popcorn-agent",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "concurrently -k \"npm:engine\" \"npm:vite\"",
+    "engine": "node server.js",
+    "vite": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {
+    "concurrently": "^9.1.2",
     "vite": "^6.1.0"
   }
 }
