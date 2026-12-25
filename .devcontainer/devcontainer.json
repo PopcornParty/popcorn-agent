@@ -18,7 +18,7 @@
     }
   },
   "postCreateCommand": "npm install",
-  "postStartCommand": "bash -lc 'if ! pgrep -f \"node server.js\" >/dev/null; then npm run dev > /tmp/popcorn-agent.log 2>&1 & fi'",
+  "postStartCommand": "bash -lc 'nohup npm run dev > /tmp/popcorn-agent.log 2>&1 < /dev/null &'",
   "customizations": {
     "vscode": {
       "extensions": [
