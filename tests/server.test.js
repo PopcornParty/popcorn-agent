@@ -52,26 +52,26 @@ test('cross-origin agent requests are rejected', async () => {
   assert.equal(response.status, 403);
 });
 
-test('invalid agent requests return a readable 400 error', async () => {
+test('agent requests require an authenticated GitHub session', async () => {
   const response = await fetch(base + '/api/agent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
     body: JSON.stringify({})
   });
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 401);
   const data = await response.json();
-  assert.match(data.error, /Repository must use owner\/name format/);
+  assert.match(data.error, /GitHub session expired/);
 });
 
-test('creating a review branch requires explicit approval', async () => {
+test('creating a review branch requires an authenticated GitHub session', async () => {
   const response = await fetch(base + '/api/apply', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
     body: JSON.stringify({ approved: false })
   });
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 401);
   const data = await response.json();
-  assert.match(data.error, /Explicit approval is required/);
+  assert.match(data.error, /GitHub session expired/);
 });
 
 test('other local web origins are rejected', async () => {
@@ -94,7 +94,7 @@ test('GitHub Codespaces preview origin is allowed only when forwarded host match
     },
     body: JSON.stringify({})
   });
-  assert.equal(allowed.status, 400, 'A matching Codespaces origin should reach request validation');
+  assert.equal(allowed.status, 401, 'A matching Codespaces origin should reach session validation');
 
   const rejected = await fetch(base + '/api/agent', {
     method: 'POST',
