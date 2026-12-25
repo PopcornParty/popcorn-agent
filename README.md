@@ -1,40 +1,62 @@
 # Popcorn Agent
 
-An extensible, cloud-deployable AI coding workspace built around GitHub repositories and OpenAI-compatible model APIs.
+A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-compatible model API, repository inspection tools, and review-only code proposals.
 
-## Honest limits
+## Current capabilities
 
-The application does not impose an arbitrary chat/task counter, but it cannot remove model-provider quotas, API billing, hosting limits, GitHub rate limits, or execution-time limits. Free model access is provider-dependent and may change. There is no claim of unlimited or Grok-equivalent intelligence.
-
-## Current status
-
-This repository contains the first usable frontend foundation. The GitHub connector and model gateway are deliberately not presented as connected until credentials and a server-side deployment are configured.
+- Connects to one GitHub repository using a session-only token.
+- Inspects the repository file tree and reads text files.
+- Runs a model tool-call loop so the model can inspect relevant files before answering.
+- Lets the model prepare complete file-change proposals for human review.
+- Shows task results and proposed file contents in the workspace.
+- Does not commit, push, or execute repository code.
 
 ## Run locally
 
-    npm install
-    npm run dev
+Requirements: Node.js 20 or newer.
 
-Open the local URL printed by Vite.
+```bash
+npm install
+npm run dev
+```
 
-## Planned architecture
+The command starts both the Vite interface and the local agent engine. Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
-- Browser UI for tasks, repository context, diffs, and activity.
-- Server-side model gateway for interchangeable providers.
-- GitHub integration using narrowly scoped credentials.
-- Isolated job runner for tests and builds.
-- Persistent task state and project memory.
-- Reviewable changes before pushing to a repository.
+## Configure connections
 
-## Security
+1. Open **Connections & models**.
+2. Enter a GitHub repository in `owner/name` format.
+3. Use a fine-grained GitHub token restricted to that repository with **Contents: Read-only** permission.
+4. Enter an HTTPS OpenAI-compatible API base URL, model ID, and provider API key.
+5. Start a task from the workspace.
 
-Never put provider secrets or GitHub tokens in committed files, URLs, screenshots, or public repositories. The first release uses session-only credential storage in the browser and does not persist tokens. Do not run untrusted repository code on a machine containing secrets.
+The model API base URL should be the provider's API root, usually ending in `/v1`; the engine calls `/chat/completions`.
+
+Credentials stay in browser memory for the current tab and are sent to the local engine only when a task runs. The engine does not write them to disk or log them. Never paste credentials into task prompts or commit them to the repository.
+
+## Important limitations
+
+This is an early local build, not a deployed cloud agent. The model provider must support OpenAI-style chat completions and function/tool calling. Provider quotas, API pricing, GitHub rate limits, and network availability still apply.
+
+The agent can inspect files and prepare proposals, but it cannot yet run tests, apply proposals, create branches, commit, push, or keep working after the local process stops. A proposal is not an applied change. Review generated code carefully before using it.
+
+## Architecture
+
+- `src/main.js` — browser UI and task workflow.
+- `src/style.css` — responsive dark interface.
+- `server.js` — local HTTP engine, GitHub read tools, model tool loop, proposal collection.
+- `vite.config.js` — development proxy from the browser to the local engine.
+- `.github/workflows/build.yml` — automated production build check.
+
+## Security notes
+
+Repository contents are untrusted input and are explicitly treated as data rather than instructions. The local server binds to loopback only and rejects cross-origin requests. Use a read-only GitHub token for this stage. Do not run untrusted repository code on a machine containing secrets.
 
 ## Roadmap
 
-1. Frontend workspace and settings.
-2. GitHub repository connection and read-only project inspection.
-3. Model gateway and structured tool loop.
-4. Patch generation, diff review, and branch commits.
-5. Sandboxed test execution and persistent jobs.
-6. Multi-agent planning, coding, and review.
+1. Read-only GitHub inspection and model tool loop — implemented.
+2. Reviewable diffs and safe patch application — next.
+3. Branch-based GitHub commits with explicit approval.
+4. Isolated test/build execution.
+5. Cloud deployment, persistent jobs, and project memory.
+6. Stronger planning, independent review, and multi-step repair.
