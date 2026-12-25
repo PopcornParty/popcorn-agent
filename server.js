@@ -6,7 +6,8 @@ const MAX_BODY = 1000000;
 const MAX_TOOL_ROUNDS = 7;
 const MAX_FILE_CHARS = 18000;
 const MAX_TREE_ITEMS = 180;
-const GITHUB_CLIENT_ID = 'Iv23liKjhsg7mOvnRvLS';
+const GITHUB_CLIENT_ID = 'Iv23liKjhsg7mOvnLS';
+const GITHUB_APP_ID = 6397502;
 const sessions = new Map();
 const deviceFlows = new Map();
 
@@ -265,13 +266,23 @@ const server = http.createServer(async (req,res) => {
     if (req.url === '/api/github/repos') {
       const session = sessions.get(input.sessionId);
       if (!session || session.expiresAt <= Date.now()) { sessions.delete(input.sessionId); return json(res,401,{error:'GitHub session expired. Connect again.'}); }
-      const repos = [];
+      const installations = [];
       for (let page=1; page<=10; page++) {
-        const batch = await githubApi('/user/repos?per_page=100&page=' + page + '&sort=updated&affiliation=owner,collaborator,organization_member',session.token);
-        repos.push(...batch);
-        if (batch.length < 100) break;
+        const batch = await githubApi('/user/installations?per_page=100&page=' + page,session.token);
+        installations.push(...(batch.installations || []));
+        if ((batch.installations || []).length < 100) break;
       }
-      return json(res,200,{repositories:repos.map(r=>({full_name:r.full_name,private:r.private,default_branch:r.default_branch,permissions:r.permissions || {}}))});
+      const appInstallations = installations.filter(item => Number(item.app_id) === GITHUB_APP_ID);
+      const reposById = new Map();
+      for (const installation of appInstallations) {
+        for (let page=1; page<=10; page++) {
+          const batch = await githubApi('/user/installations/' + installation.id + '/repositories?per_page=100&page=' + page,session.token);
+          const items = batch.repositories || [];
+          for (const repository of items) reposById.set(repository.id,{full_name:repository.full_name,private:repository.private,default_branch:repository.default_branch,permissions:repository.permissions || {}});
+          if (items.length < 100) break;
+        }
+      }
+      return json(res,200,{repositories:[...reposById.values()]});
     }
     if (req.url === '/api/github/disconnect') {
       sessions.delete(input.sessionId);
