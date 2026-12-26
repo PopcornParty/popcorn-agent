@@ -7,8 +7,9 @@ const SAFE_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9_./@+-]+$/;
 const JS_EXTENSIONS = new Set(['.js','.mjs','.cjs']);
 
 export async function validateProposals(proposals, options = {}) {
-  const maxFiles = Number.isInteger(options.maxFiles) ? options.maxFiles : 7;
-  const maxFileChars = Number.isInteger(options.maxFileChars) ? options.maxFileChars : 18000;
+  const maxFiles = Number.isInteger(options.maxFiles) ? options.maxFiles : 20;
+  const maxFileChars = Number.isInteger(options.maxFileChars) ? options.maxFileChars : 20000;
+  const maxTotalChars = Number.isInteger(options.maxTotalChars) ? options.maxTotalChars : 400000;
   const errors = [];
   const checks = [];
   const warnings = [];
@@ -16,6 +17,7 @@ export async function validateProposals(proposals, options = {}) {
   if (proposals.length > maxFiles) errors.push('Too many proposed files: maximum is ' + maxFiles + '.');
   const seen = new Set();
   const validItems = [];
+  let totalChars = 0;
   for (const item of proposals) {
     if (!item || typeof item.path !== 'string' || !SAFE_PATH.test(item.path) || item.path.includes('\\') || item.path.length >= 240) {
       errors.push('Invalid or unsafe proposed file path: ' + String(item && item.path));
@@ -38,8 +40,10 @@ export async function validateProposals(proposals, options = {}) {
       errors.push('Proposed file exceeds the ' + maxFileChars + ' character limit: ' + item.path);
       continue;
     }
+    totalChars += item.content.length;
     validItems.push(item);
   }
+  if (totalChars > maxTotalChars) errors.push('Combined proposed file contents exceed the ' + maxTotalChars + ' character limit.');
   let tempDir = null;
   try {
     for (const item of validItems) {

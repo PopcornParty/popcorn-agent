@@ -23,8 +23,10 @@ The Codespace may need to be started again if it is stopped. GitHub applies acco
 - Defaults to the local Ollama endpoint (`http://127.0.0.1:11434/v1`) and Qwen 3.5 4B; no external provider API key is required.
 - Lets the model prepare complete file-change proposals for human review.
 - Shows current and proposed file contents side by side for review.
+- Supports up to 20 proposed files per task, with a 20,000-character per-file limit and a 400,000-character combined limit.
+- Runs syntax-only checks on proposed JavaScript and JSON, and blocks unsafe paths and oversized changes.
 - Creates an atomic commit on a new review branch only after explicit in-app approval; never changes or merges the default branch.
-- Does not execute repository code.
+- Does not execute repository code; static validation checks syntax only.
 
 ## Windows desktop app
 
