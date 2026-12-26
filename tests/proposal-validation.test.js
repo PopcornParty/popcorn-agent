@@ -31,7 +31,7 @@ test('static validation rejects duplicate, unsafe and oversized proposals', asyn
     {path:'src/a.js',content:'export const b = 2;'},
     {path:'../outside.js',content:'export const c = 3;'},
     {path:'src/large.js',content:'x'.repeat(20)}
-  ],{maxFiles:7,maxFileChars:10});
+  ],{maxFiles:20,maxFileChars:10});
   assert.equal(result.ok,false);
   assert.match(result.errors.join(' '),/Duplicate proposed file path/);
   assert.match(result.errors.join(' '),/Invalid or unsafe/);
@@ -42,4 +42,26 @@ test('Windows desktop package includes runtime validator and disables auto-publi
   const packageJson = JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
   assert.ok(packageJson.build.files.includes('proposal-validation.js'));
   assert.match(packageJson.scripts.dist,/--publish never/);
+});
+
+test('static validation supports larger coherent project changes within bounded limits', async () => {
+  const files = Array.from({length:20},(_,index)=>({
+    path:'src/level/part-' + index + '.js',
+    content:'export const part' + index + ' = ' + index + ';'
+  }));
+  const result = await validateProposals(files,{maxFiles:20,maxFileChars:20000,maxTotalChars:400000});
+  assert.equal(result.ok,true);
+  assert.equal(result.checked,20);
+  const tooMany = await validateProposals([...files,{path:'src/extra.js',content:'export {};'}],{maxFiles:20,maxFileChars:20000,maxTotalChars:400000});
+  assert.equal(tooMany.ok,false);
+  assert.match(tooMany.errors.join(' '),/maximum is 20/);
+});
+
+test('static validation enforces a combined project size limit', async () => {
+  const result = await validateProposals([
+    {path:'src/a.js',content:'a'.repeat(250)},
+    {path:'src/b.js',content:'b'.repeat(250)}
+  ],{maxFiles:20,maxFileChars:300,maxTotalChars:400});
+  assert.equal(result.ok,false);
+  assert.match(result.errors.join(' '),/Combined proposed file contents exceed/);
 });
