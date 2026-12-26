@@ -18,7 +18,7 @@ The Codespace may need to be started again if it is stopped. GitHub applies acco
 
 - Signs in through the official GitHub App Device Flow; the GitHub user access token stays in the engine's memory, not the browser or repository.
 - Lists repositories that are both accessible to the signed-in user and included in the GitHub App installation; choose one repository per task.
-- Inspects the repository file tree and reads text files.
+- Inspects the repository file tree, searches file paths by relevant terms, and reads selected text files. The initial listing is a preview; targeted search can find files outside that preview.
 - Runs an Ollama/OpenAI-compatible model tool-call loop so the model can inspect relevant files before answering.
 - Defaults to the local Ollama endpoint (`http://127.0.0.1:11434/v1`) and Qwen 3.5 4B; no external provider API key is required.
 - Lets the model prepare complete file-change proposals for human review.
@@ -86,6 +86,7 @@ The agent can inspect files and prepare proposals. After you expand and review t
 - `src/style.css` — responsive dark interface.
 - `desktop/main.mjs` — Electron desktop shell and local static-file server.
 - `server.js` — local HTTP engine, GitHub read tools, model tool loop, proposal collection, and approval-gated review-branch commits.
+- `repository-search.js` — bounded, ranked repository path search helper.
 - `vite.config.js` — development proxy, including the secure Codespaces preview route.
 - `.devcontainer/devcontainer.json` — GitHub Codespaces environment.
 - `.github/workflows/build.yml` — automated checks and Windows installer packaging.
