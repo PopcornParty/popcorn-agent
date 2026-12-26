@@ -1,4 +1,5 @@
 import './style.css';
+import { buildSandboxedPreviewDocument } from '../sandbox-preview.js';
 
 const state = {
   repo: '',
@@ -125,6 +126,28 @@ function bind() {
   const applyButton = document.querySelector('#apply-proposals');
   reviewApproval?.addEventListener('change', () => { if (applyButton) applyButton.disabled = !reviewApproval.checked; });
   applyButton?.addEventListener('click', applyProposals);
+  document.querySelectorAll('[data-preview-index]').forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.previewIndex);
+    const item = state.latestResult?.proposals?.[index];
+    if (!item || !/\\.html?$/i.test(item.path)) return;
+    try {
+      const frame = document.querySelector('#sandbox-preview');
+      const stage = document.querySelector('#preview-stage');
+      frame.srcdoc = buildSandboxedPreviewDocument(item.content);
+      stage.hidden = false;
+      stage.scrollIntoView({behavior:'smooth',block:'nearest'});
+    } catch (error) {
+      const stage = document.querySelector('#preview-stage');
+      stage.hidden = false;
+      stage.textContent = 'Preview unavailable: ' + error.message;
+    }
+  }));
+  document.querySelector('#close-preview')?.addEventListener('click', () => {
+    const frame = document.querySelector('#sandbox-preview');
+    if (frame) frame.srcdoc = 'about:blank';
+    const stage = document.querySelector('#preview-stage');
+    if (stage) stage.hidden = true;
+  });
 }
 
 async function connectGithub() {
@@ -219,7 +242,15 @@ async function downloadModel() {
 function resultView() {
   if (!state.latestResult) return '';
   const result = state.latestResult;
-  const proposals = (result.proposals || []).map((item, index) => `
+  const proposalItems = result.proposals || [];
+  const htmlFiles = proposalItems.map((item,index)=>({item,index})).filter(({item})=>/\\.html?$/i.test(item.path));
+  const previewControls = htmlFiles.length ? `
+    <div class="preview-controls">
+      <div><b>Isolated HTML preview</b><small>Runs in a sandboxed frame with no parent-page access and network requests blocked. Local asset files are not bundled yet.</small></div>
+      <div class="preview-buttons">${htmlFiles.map(({item,index})=>'<button class="secondary-btn" data-preview-index="'+index+'">Preview '+esc(item.path)+'</button>').join('')}</div>
+      <div id="preview-stage" class="preview-stage" hidden><div class="preview-toolbar"><span>UNTRUSTED PROJECT PREVIEW · ISOLATED</span><button class="secondary-btn" id="close-preview">Close preview</button></div><iframe id="sandbox-preview" title="Isolated proposed HTML preview" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe></div>
+    </div>` : '';
+  const proposals = proposalItems.map((item, index) => `
     <details class="proposal"><summary><b>${esc(item.path)}</b><span>${item.baseSha ? 'UPDATE' : 'NEW FILE'} · REVIEW ${index + 1}</span></summary>
       <p>${esc(item.reason)}</p>
       <div class="proposal-diff">
@@ -251,6 +282,7 @@ function resultView() {
       <div class="panel-head"><div><span class="panel-kicker">AGENT OUTPUT</span><h3>${result.error ? 'Task needs attention' : 'Task complete'}</h3></div><span class="result-state">${result.error ? 'CHECK' : result.phase === 'planning-incomplete' ? 'PLAN INCOMPLETE' : result.phase === 'implementation-incomplete' ? 'PARTIAL' : 'REVIEW'}</span></div>
       ${result.error ? '' : plan}
       ${validation}
+      ${previewControls}
       <div class="result-answer">${esc(result.error || result.answer || '')}</div>
       ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · ' + proposals.length + ' FILES · NOT APPLIED</div>' + proposals + '</div>' : ''}
       ${result.applyError ? '<p class="apply-error">' + esc(result.applyError) + '</p>' : ''}
