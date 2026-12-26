@@ -7,18 +7,18 @@
   ],
   "portsAttributes": {
     "5173": {
-      "label": "Popcorn Agent preview",
+      "label": "Popcorn Agent — private phone preview",
       "onAutoForward": "openBrowser",
       "visibility": "private"
     },
     "8787": {
-      "label": "Popcorn Agent engine",
+      "label": "Popcorn Agent engine (private)",
       "onAutoForward": "ignore",
       "visibility": "private"
     }
   },
-  "postCreateCommand": "npm install",
-  "postStartCommand": "bash -lc 'nohup npm run dev > /tmp/popcorn-agent.log 2>&1 < /dev/null &'",
+  "postCreateCommand": "npm install && bash .devcontainer/install-ollama.sh",
+  "postStartCommand": "bash .devcontainer/start-services.sh",
   "customizations": {
     "vscode": {
       "extensions": [
