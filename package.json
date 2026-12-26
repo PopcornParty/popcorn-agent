@@ -24,34 +24,10 @@
     "appId": "com.popcornparty.agent",
     "productName": "Popcorn Agent",
     "asar": true,
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "desktop/**/*",
-      "server.js",
-      "dist/**/*",
-      "package.json",
-      "proposal-validation.js",
-      "repository-search.js"
-    ],
+    "directories": { "output": "release" },
+    "files": ["desktop/**/*","server.js","dist/**/*","package.json","proposal-validation.js","repository-search.js","agent-limits.js"],
     "artifactName": "Popcorn-Agent-Setup-${version}.${ext}",
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "perMachine": false
-    }
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "perMachine": false }
   }
 }
