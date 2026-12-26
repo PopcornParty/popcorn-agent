@@ -11,7 +11,7 @@ export function searchRepositoryPaths(items, query, limit = 40) {
       const segments = path.split('/');
       const matched = terms.filter(term => path.includes(term));
       if (matched.length !== terms.length) return null;
-      const score = matched.reduce((sum,term) => sum + (segments.some(segment => segment === term || segment.startsWith(term + '.')) ? 5 : 1),0)
+      const score = matched.reduce((sum,term) => sum + (segments.some(segment => segment.split(/[^a-z0-9]+/).includes(term)) ? 5 : 1),0)
         + (segments.length <= 2 ? 2 : 0);
       return {path:item.path,size:item.size || 0,score};
     })
