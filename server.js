@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { validateProposals } from './proposal-validation.js';
 import { searchRepositoryPaths } from './repository-search.js';
 import { MAX_TOOL_ROUNDS } from './agent-limits.js';
+import { requestModel } from './model-client.js';
 
 const PORT = Number(process.env.AGENT_PORT || 8787);
 const MAX_BODY = 2000000;
@@ -119,18 +120,6 @@ const tools = [
   {type:'function',function:{name:'propose_file_change',description:'Propose complete replacement contents for one file. This never writes to GitHub; the user reviews proposals separately.',parameters:{type:'object',properties:{path:{type:'string'},reason:{type:'string'},content:{type:'string'}},required:['path','reason','content'],additionalProperties:false}}},
   {type:'function',function:{name:'validate_proposed_changes',description:'Run safe static checks on every proposed file. This parses JSON and checks JavaScript syntax without executing project code. Call this before finishing and fix any reported errors.',parameters:{type:'object',properties:{},additionalProperties:false}}}
 ];
-async function requestModel(base, model, messages, availableTools) {
-  const response = await fetch(base + '/chat/completions', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({model,messages,tools:availableTools,tool_choice:'auto',temperature:0.2})
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error((payload.error && payload.error.message) || ('Model provider returned HTTP ' + response.status));
-  const message = payload.choices && payload.choices[0] && payload.choices[0].message;
-  if (!message) throw new Error('The model provider returned no assistant message.');
-  return message;
-}
 async function runAgent(input, token) {
   const {repo,endpoint,model,prompt} = input;
   if (!validRepo(repo)) throw new Error('Repository must use owner/name format.');
