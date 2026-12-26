@@ -12,7 +12,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "desktop": "electron .",
-    "dist": "npm run build && electron-builder --win nsis"
+    "dist": "npm run build && electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
@@ -31,14 +31,17 @@
       "desktop/**/*",
       "server.js",
       "dist/**/*",
-      "package.json"
+      "package.json",
+      "proposal-validation.js"
     ],
     "artifactName": "Popcorn-Agent-Setup-${version}.${ext}",
     "win": {
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
