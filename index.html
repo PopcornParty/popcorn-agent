@@ -12,7 +12,56 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main id="boot-status" style="max-width:680px;margin:12vh auto;padding:28px 22px;color:#f4f4f5;font:14px/1.6 system-ui,sans-serif;background:#17181b;border:1px solid #38393e;border-radius:12px">
+        <div style="color:#ff9b8c;font-weight:700;letter-spacing:.12em;font-size:11px">POPCORN AGENT</div>
+        <h1 style="font-size:25px;margin:12px 0 6px">Starting workspace…</h1>
+        <p style="color:#b8b8bd;margin:0">The page shell loaded. Waiting for the app code to start.</p>
+        <p id="boot-detail" style="color:#ffb4a8;white-space:pre-wrap;overflow-wrap:anywhere"></p>
+      </main>
+    </div>
+    <script>
+      (() => {
+        const showFailure = (title, detail) => {
+          const app = document.getElementById('app');
+          if (!app) return;
+          const safe = (value) => String(value || 'Unknown browser error').slice(0, 1800);
+          app.innerHTML = '';
+          const panel = document.createElement('main');
+          panel.style.cssText = 'max-width:680px;margin:12vh auto;padding:28px 22px;color:#f4f4f5;font:14px/1.6 system-ui,sans-serif;background:#17181b;border:1px solid #74443e;border-radius:12px';
+          const brand = document.createElement('div');
+          brand.textContent = 'POPCORN AGENT · STARTUP ERROR';
+          brand.style.cssText = 'color:#ff9b8c;font-weight:700;letter-spacing:.12em;font-size:11px';
+          const heading = document.createElement('h1');
+          heading.textContent = title;
+          heading.style.cssText = 'font-size:24px;margin:12px 0 8px';
+          const message = document.createElement('pre');
+          message.textContent = safe(detail);
+          message.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;color:#ffb4a8;background:#101113;padding:13px;border-radius:7px;font:12px/1.5 ui-monospace,monospace';
+          const note = document.createElement('p');
+          note.textContent = 'This diagnostic is safe to share. It contains the browser error, not your GitHub sign-in token.';
+          note.style.color = '#aaa';
+          const reload = document.createElement('button');
+          reload.textContent = 'Reload page';
+          reload.style.cssText = 'padding:11px 16px;border:0;border-radius:6px;background:#ff604d;color:#1d1514;font-weight:700';
+          reload.addEventListener('click', () => location.reload());
+          panel.append(brand, heading, message, note, reload);
+          app.append(panel);
+        };
+        window.addEventListener('error', (event) => {
+          showFailure('The app script failed to load or run.', event.message || (event.target && event.target.src) || 'No browser error details were provided.');
+        }, true);
+        window.addEventListener('unhandledrejection', (event) => {
+          const reason = event.reason && (event.reason.stack || event.reason.message) || event.reason;
+          showFailure('The app stopped because of an unhandled promise error.', reason);
+        });
+        window.setTimeout(() => {
+          if (document.getElementById('boot-status')) {
+            showFailure('The app did not start.', 'The page HTML loaded, but /src/main.js did not replace the startup screen within 12 seconds. Check the forwarded port and the browser Network/Console errors.');
+          }
+        }, 12000);
+      })();
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
