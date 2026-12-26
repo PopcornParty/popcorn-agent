@@ -16,3 +16,10 @@
 .agent-plan summary::-webkit-details-marker{display:none}
 .agent-plan summary span{font-size:10px;letter-spacing:.12em;color:var(--muted,#9a9a9a)}
 .agent-plan .plan-content{margin-top:14px;white-space:pre-wrap;line-height:1.65;color:var(--text,#e9e9e9);font-size:13px}
+
+.validation-panel{display:grid;gap:7px;margin:14px 0;padding:13px 15px;border:1px solid #454545;border-radius:9px;background:rgba(255,255,255,.025);font-size:12px}
+.validation-panel>span{color:#aaa;font-size:11px}
+.validation-panel.passed{border-color:rgba(95,190,135,.4)}
+.validation-panel.failed{border-color:rgba(235,115,100,.55)}
+.validation-panel ul{margin:4px 0 0;padding-left:18px;color:#f1a69a;line-height:1.5}
+.validation-panel .validation-warnings{color:#d9bd83}
