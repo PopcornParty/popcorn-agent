@@ -54,12 +54,12 @@ export function buildSandboxedPreviewDocument(html, files = [], htmlPath = 'inde
     const nextStack = [...stack,cssPath];
     let output = css.replace(/@import\s+(?:url\(\s*)?(['"])([^'"]+)\1\s*\)?\s*;/gi,(whole,quote,url) => {
       const imported = resolveAsset(url,cssPath);
-      if (!imported || !/\\.css$/i.test(imported.path)) return whole;
+      if (!imported || !/\.css$/i.test(imported.path)) return whole;
       return bundleCss(imported.content,imported.path,nextStack);
     });
     output = output.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi,(whole,doubleQuoted,singleQuoted,bare) => {
       const url = (doubleQuoted ?? singleQuoted ?? bare ?? '').trim();
-      if (!url || /^(?:data:|blob:|https?:|#|\\/\\/)/i.test(url)) return whole;
+      if (!url || /^(?:data:|blob:|https?:|#|\/\/)/i.test(url)) return whole;
       const asset = resolveAsset(url,cssPath);
       const dataUrl = asset && toDataUrl(asset.path,asset.content);
       return dataUrl ? 'url("' + dataUrl + '")' : whole;
