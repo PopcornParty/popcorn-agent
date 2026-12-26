@@ -13,7 +13,7 @@ const files = [
 
 test('repository path search matches all meaningful query terms', () => {
   const result = searchRepositoryPaths(files,'player controller');
-  assert.deepEqual(result.map(item=>item.path),['src/game/player-controller.js','tests/player-controller.test.js']);
+  assert.deepEqual(result.map(item=>item.path).sort(),['src/game/player-controller.js','tests/player-controller.test.js'].sort());
 });
 
 test('repository path search ranks exact path segments first', () => {
