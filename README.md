@@ -25,7 +25,7 @@ The Codespace may need to be started again if it is stopped. GitHub applies acco
 - Defaults to the local Ollama endpoint (`http://127.0.0.1:11434/v1`) and Qwen 3.5 4B; no external provider API key is required.
 - Lets the model prepare complete file-change proposals for human review.
 - Shows current and proposed file contents side by side for review.
-- Supports up to 20 proposed files per task, with a 20,000-character per-file limit and a 400,000-character combined limit.
+- Supports up to 20 proposed files per task, with a 20,000-character per-file limit and a 400,000-character combined limit.\n- Previews can bundle proposed sibling CSS, classic JavaScript and common image files into an isolated HTML document; ES modules and arbitrary local asset formats are not bundled.
 - Runs syntax-only checks on proposed JavaScript and JSON, and blocks unsafe paths, Windows case-insensitive filename collisions, reserved Windows names, file/directory path conflicts, and oversized changes.
 - Creates an atomic commit on a new review branch only after explicit in-app approval; never changes or merges the default branch.
 - Does not execute repository code; static validation checks syntax only.
@@ -91,7 +91,7 @@ The agent can inspect files and prepare proposals. After you expand and review t
 - `repository-search.js` — bounded, ranked repository path search helper.
 - `agent-limits.js` — shared, tested tool-round safety limit.
 - `model-client.js` — timeout-protected Ollama chat-completions client.
-- `sandbox-preview.js` — restrictive Content Security Policy wrapper for isolated HTML previews.
+- `sandbox-preview.js` — restrictive Content Security Policy wrapper and bounded proposed-asset bundler for isolated HTML previews.
 - `vite.config.js` — development proxy, including the secure Codespaces preview route.
 - `.devcontainer/devcontainer.json` — GitHub Codespaces environment.
 - `.github/workflows/build.yml` — automated checks and Windows installer packaging.
