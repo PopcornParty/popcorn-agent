@@ -1,18 +1,21 @@
 # Popcorn Agent
 
-A GitHub-connected AI coding workspace with a local agent engine, an Ollama-powered local model, repository inspection tools, and review-only code proposals. The project includes a Windows desktop app, installer pipeline, and a GitHub Codespaces cloud test environment.
+A GitHub-connected AI coding workspace with an Ollama-powered agent that can run locally on Windows or in a private GitHub Codespace for phone access while your PC is off. It includes repository inspection tools, review-only code proposals, a Windows desktop app and installer pipeline.
 
-## Test it in GitHub Codespaces
+## Run Popcorn Agent from your phone (PC can be off)
 
-Codespaces runs the interface and local engine on a GitHub-hosted development machine. It is useful for checking the UI and GitHub connection, but it cannot run inference on your Windows PC's Ollama model.
+**[Create your Popcorn Agent cloud workspace](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=PopcornParty%2Fpopcorn-agent)**
 
-1. Open the repository: https://github.com/PopcornParty/popcorn-agent
-2. Select **Code → Codespaces → Create codespace on main**.
-3. Wait for the environment to finish setup. It installs dependencies and starts the app.
-4. Open the forwarded **Popcorn Agent preview** port (5173) in your browser. The port is private to your Codespaces account by default.
-5. In **Connections & models**, sign in with the GitHub App and choose a repository. Codespaces can preview the interface, but your Windows PC's GPU is not available inside Codespaces; local model inference must run in the Windows desktop app.
+This creates a private GitHub Codespace. The app, Ollama engine and AI model run on GitHub's cloud machine, not your Windows PC. Your PC can be switched off while the Codespace is running.
 
-The Codespace may need to be started again if it is stopped. GitHub applies account-specific usage limits and may require an eligible plan; do not enable paid usage unless you understand the cost. Codespaces is a test environment, not permanent public hosting.
+1. Open the link above and create a Codespace on `main`. If GitHub asks for a machine size, choose **4 cores / 16 GB RAM** if your account offers it. The 4B model runs on CPU, so expect slower replies than your RTX 5060 desktop.
+2. Wait for setup to finish. The Codespace installs Ollama and starts the Popcorn Agent website automatically. It does **not** download the AI model automatically.
+3. In the Codespaces **Ports** panel, open port **5173** (Popcorn Agent — private phone preview). Keep its visibility set to **Private**.
+4. On your iPhone, open that forwarded preview link in Safari and sign in through the GitHub App.
+5. Open **Connections & models**, select your GitHub repository, then tap **Download selected model** once. The Qwen 3.5 4B download is around 4 GB.
+6. When the model is ready, use the workspace normally. Your phone talks to the Codespace; it does not need your PC to be on.
+
+The forwarded URL is tied to that Codespace and remains the link to use after you restart it. Save it in Safari once you've opened it. If the Codespace stops, start it again from [GitHub Codespaces](https://github.com/codespaces), then reopen the same port link. GitHub can automatically stop idle Codespaces. Codespaces has account-specific included usage and billing limits; check them before selecting a paid machine or enabling additional paid usage. The port must remain **Private** — do not make the agent or engine port public.
 
 ## Current capabilities
 
@@ -20,7 +23,7 @@ The Codespace may need to be started again if it is stopped. GitHub applies acco
 - Lists repositories that are both accessible to the signed-in user and included in the GitHub App installation; choose one repository per task.
 - Inspects the repository file tree, searches file paths by relevant terms, and reads selected text files. The initial listing is a preview; targeted search can find files outside that preview.
 - Runs an Ollama/OpenAI-compatible model tool-call loop so the model can inspect relevant files before answering.
-- Each local model request has a two-minute timeout and returns a clear error if Ollama stops responding, rather than leaving a task waiting forever.
+- Model requests have a bounded timeout (two minutes locally; five minutes in Codespaces to allow for slower CPU inference).
 - Allows up to 10 bounded model/tool rounds in each of the inspection and implementation phases, giving larger tasks more room without creating an unbounded loop.
 - Defaults to the local Ollama endpoint (`http://127.0.0.1:11434/v1`) and Qwen 3.5 4B; no external provider API key is required.
 - Lets the model prepare complete file-change proposals for human review.
@@ -69,18 +72,18 @@ The installer is written to the `release` directory.
 2. Open **Connections & models** and choose **Connect GitHub**.
 3. Enter the one-time device code only at GitHub's official device sign-in page. The app never asks for your GitHub password or a personal access token.
 4. Choose a repository from the list.
-5. Install Ollama for Windows from https://ollama.com/download/windows.
+5. For local Windows use, install Ollama from https://ollama.com/download/windows. In Codespaces this step is automatic.
 6. Open Popcorn Agent and go to **Connections & models**.
 7. Click **Download selected model** and wait for the download to finish (about 3.3–4 GB).
 8. Keep Ollama running, connect a repository, and start a task from the workspace.
 
-The default model API base URL is Ollama's local OpenAI-compatible endpoint, `http://127.0.0.1:11434/v1`; the engine calls `/chat/completions`. This build intentionally accepts only the local Ollama service; remote model providers are not currently supported.
+The model API base URL is `http://127.0.0.1:11434/v1`; Ollama runs beside the engine, either on your Windows PC or inside the Codespace. The Codespaces setup installs Ollama and starts it automatically; download the model from the app's settings.
 
 The GitHub user access token is held in the engine process memory and is not sent to the browser, written to disk, or included in task prompts. It expires; reconnect when asked. In Codespaces, the engine runs on GitHub's cloud development machine, so the token is held in that Codespace process memory—not on your PC. In the installed desktop app, the engine runs locally. Local Ollama does not require an API key. The app sends a placeholder token only for OpenAI-compatible endpoint compatibility. Never paste credentials into task prompts or commit them to the repository.
 
 ## Important limitations
 
-This is an early build, not a fully autonomous cloud agent. The configured model must support OpenAI-style chat completions and function/tool calling. Local inference has no per-token provider charge, but uses your PC's memory, GPU and electricity. Model downloads require internet and disk space. Codespaces does not have access to the GPU in your Windows PC; run the desktop app locally for local inference. Remote model providers may have quotas or costs.
+This is an early build, not a fully autonomous cloud agent. The configured model must support OpenAI-style chat completions and function/tool calling. Local inference has no per-token provider charge, but uses your PC's memory, GPU and electricity. Model downloads require internet and disk space. Codespaces does not have access to the GPU in your Windows PC; its Ollama model runs on cloud CPU and can be slower. A Codespace must be running for phone access and may auto-stop when idle. Remote model providers may have quotas or costs.
 
 The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent does not yet run repository tests, execute terminal commands, edit arbitrary local folders, or keep working after the app closes. GitHub access is limited to the repositories selected in the GitHub App installation and the permissions granted there. Review generated code carefully before using it.
 
@@ -95,7 +98,8 @@ The agent can inspect files and prepare proposals. After you expand and review t
 - `model-client.js` — timeout-protected Ollama chat-completions client.
 - `sandbox-preview.js` — restrictive Content Security Policy wrapper and bounded proposed-asset bundler for isolated HTML previews.
 - `vite.config.js` — development proxy, including the secure Codespaces preview route.
-- `.devcontainer/devcontainer.json` — GitHub Codespaces environment.
+- `.devcontainer/devcontainer.json` — GitHub Codespaces environment and startup commands.
+- `.devcontainer/install-ollama.sh` / `.devcontainer/start-services.sh` — install and launch cloud Ollama and the app.
 - `.github/workflows/build.yml` — automated checks and Windows installer packaging.
 
 ## Security notes

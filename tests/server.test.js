@@ -32,12 +32,14 @@ after(async () => {
   }
 });
 
-test('health endpoint reports the local engine', async () => {
+test('health endpoint reports runtime and Ollama status', async () => {
   const response = await fetch(base + '/api/health');
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.equal(data.ok, true);
-  assert.equal(data.service, 'popcorn-agent-local-engine');
+  assert.equal(data.service, 'popcorn-agent-engine');
+  assert.equal(data.runtime, 'local');
+  assert.equal(data.previewUrl, '');
   assert.equal(typeof data.localAI.online, 'boolean');
   assert.ok(Array.isArray(data.localAI.models));
 });
