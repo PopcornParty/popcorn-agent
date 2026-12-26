@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { validateProposals } from '../proposal-validation.js';
 
 test('static validation accepts valid JavaScript and JSON', async () => {
@@ -35,4 +36,10 @@ test('static validation rejects duplicate, unsafe and oversized proposals', asyn
   assert.match(result.errors.join(' '),/Duplicate proposed file path/);
   assert.match(result.errors.join(' '),/Invalid or unsafe/);
   assert.match(result.errors.join(' '),/exceeds/);
+});
+
+test('Windows desktop package includes runtime validator and disables auto-publishing', async () => {
+  const packageJson = JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+  assert.ok(packageJson.build.files.includes('proposal-validation.js'));
+  assert.match(packageJson.scripts.dist,/--publish never/);
 });
