@@ -32,7 +32,8 @@
       "server.js",
       "dist/**/*",
       "package.json",
-      "proposal-validation.js"
+      "proposal-validation.js",
+      "repository-search.js"
     ],
     "artifactName": "Popcorn-Agent-Setup-${version}.${ext}",
     "win": {
