@@ -67,7 +67,7 @@ export function buildSandboxedPreviewDocument(html, files = [], htmlPath = 'inde
     if (typeof local !== 'string') return whole;
     const safeCode = local.replace(/<\/script/gi,'<\\/script');
     const cleanAttrs = attrs.replace(/\s+src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,'');
-    return '<script' + cleanAttrs + '>' + safeCode + '</script>';
+    return '<script' + (cleanAttrs.trim() ? ' ' + cleanAttrs.trim() : '') + '>' + safeCode + '</script>';
   });
   body = body.replace(/<img\b[^>]*>/gi, tag => {
     const src = attribute(tag,'src');
