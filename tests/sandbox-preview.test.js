@@ -100,7 +100,7 @@ test('preview bundles local images referenced from proposed CSS', () => {
     {path:'images/scene.png',content:'scene-bytes'},
     {path:'images/hero.webp',content:'hero-bytes'}
   ]);
-  assert.equal((result.match(/data:image\\//g) || []).length,2);
+  assert.equal((result.match(/data:image\//g) || []).length,2);
   assert.ok(result.includes('background-image:url("data:image/png;base64,'));
   assert.ok(result.includes('background:url("data:image/webp;base64,'));
 });
