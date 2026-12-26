@@ -7,7 +7,7 @@ const SAFE_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9_./@+-]+$/;
 const JS_EXTENSIONS = new Set(['.js','.mjs','.cjs']);
 
 export async function validateProposals(proposals, options = {}) {
-  const maxFiles = Number.isInteger(options.maxFiles) ? options.maxFiles : 7;
+  const maxFiles = Number.isInteger(options.maxFiles) ? options.maxFiles : 20;
   const maxFileChars = Number.isInteger(options.maxFileChars) ? options.maxFileChars : 20000;
   const maxTotalChars = Number.isInteger(options.maxTotalChars) ? options.maxTotalChars : 400000;
   const errors = [];
