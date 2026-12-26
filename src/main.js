@@ -124,7 +124,7 @@ function bind() {
   document.querySelector('#repo-select')?.addEventListener('change', e => { state.repo=e.target.value; persistSession(); render(); });
   document.querySelector('#save-model')?.addEventListener('click', saveModel);
   document.querySelector('#download-model')?.addEventListener('click', downloadModel);
-  document.querySelector('#start-task')?.addEventListener('click', startTask);
+  document.querySelector('#start-task')?.addEventListener('click', () => startTask());
   const reviewApproval = document.querySelector('#review-approval');
   const applyButton = document.querySelector('#apply-proposals');
   reviewApproval?.addEventListener('change', () => { if (applyButton) applyButton.disabled = !reviewApproval.checked; });
