@@ -39,3 +39,39 @@
 .preview-diagnostics{border-top:1px solid #303135;padding:11px 13px;background:#151619}
 .preview-diagnostics b{display:block;color:#a9a09e;font:8px 'DM Mono';letter-spacing:1px;margin-bottom:8px}
 .preview-diagnostics pre{margin:0;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#b8c9bd;font:10px/1.6 ui-monospace,monospace}
+
+
+/* Mobile-first refinements and cloud workspace status */
+.cloud-workspace-card{margin:20px 0 4px;padding:16px 18px;border:1px solid #55413d;border-radius:10px;background:linear-gradient(120deg,#211c1d,#17181b)}
+.cloud-workspace-card>b{font:9px 'DM Mono';letter-spacing:1.2px;color:#ff9b8c}
+.cloud-workspace-card p{font-size:11px;line-height:1.7;color:#aaa;margin:9px 0}
+.cloud-workspace-card a{display:inline-block;margin-top:4px;color:#ffad9e;font-size:11px;font-weight:700;text-decoration:none}
+.cloud-workspace-card a:hover{text-decoration:underline}
+button,a,select{touch-action:manipulation}
+@media(max-width:620px){
+  html,body,#app{min-height:100%;width:100%;overflow-x:hidden}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .sidebar{position:sticky;top:0;z-index:30;background:rgba(18,19,21,.96);backdrop-filter:blur(14px);padding:9px 10px;gap:5px}
+  .brand{min-width:120px}
+  .sidebar .nav{min-height:38px;border-radius:7px;font-size:9px}
+  .topbar{padding:0 13px}
+  .welcome{padding:35px 15px 25px}
+  .welcome h1,.page-title{font-size:clamp(39px,11vw,48px);letter-spacing:-2.4px}
+  .connection-strip{flex-wrap:wrap;align-items:flex-start}
+  .connection-item{flex:1 1 40%;min-width:0}
+  .connection-strip .divider{display:none}
+  .connection-state{margin-left:auto}
+  .composer-wrap textarea{min-height:132px;font-size:16px;line-height:1.55}
+  .composer-footer{gap:8px}
+  .run-btn{min-height:42px;padding:11px 14px}
+  .quick-row button,.secondary-btn{min-height:38px}
+  .page-content{padding:34px 15px}
+  .settings-grid{gap:12px;margin-top:22px}
+  .settings-card input,.settings-card select{font-size:16px;min-height:44px}
+  .cloud-workspace-card{padding:14px;margin:16px 0}
+  .panel{min-width:0}
+  .result-answer{font-size:13px}
+  .proposal-diff pre,.proposal pre{font-size:10px}
+  .preview-stage iframe{height:65vh;min-height:360px;max-height:620px}
+  .apply-controls button{min-height:44px}
+}
