@@ -16,6 +16,7 @@ export async function validateProposals(proposals, options = {}) {
   if (!Array.isArray(proposals)) return {ok:false,checked:0,errors:['Proposals must be an array.'],warnings};
   if (proposals.length > maxFiles) errors.push('Too many proposed files: maximum is ' + maxFiles + '.');
   const seen = new Set();
+  const seenWindows = new Map();
   const validItems = [];
   let totalChars = 0;
   for (const item of proposals) {
@@ -23,8 +24,9 @@ export async function validateProposals(proposals, options = {}) {
       errors.push('Invalid or unsafe proposed file path: ' + String(item && item.path));
       continue;
     }
-    if (item.path.split('/').some(part => !part || part === '.' || part === '..')) {
-      errors.push('Invalid path segment in proposed file path: ' + item.path);
+    const segments = item.path.split('/');
+    if (segments.some(part => !part || part === '.' || part === '..' || part.endsWith('.') || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\..*)?$/i.test(part))) {
+      errors.push('Invalid or Windows-incompatible path segment in proposed file path: ' + item.path);
       continue;
     }
     if (seen.has(item.path)) {
@@ -32,6 +34,12 @@ export async function validateProposals(proposals, options = {}) {
       continue;
     }
     seen.add(item.path);
+    const windowsKey = item.path.toLowerCase();
+    if (seenWindows.has(windowsKey)) {
+      errors.push('Case-insensitive path collision between ' + seenWindows.get(windowsKey) + ' and ' + item.path + '. Windows filesystems cannot keep both paths.');
+      continue;
+    }
+    seenWindows.set(windowsKey,item.path);
     if (typeof item.content !== 'string' || item.content.length === 0) {
       errors.push('Proposed file is empty or has no text content: ' + item.path);
       continue;
@@ -42,6 +50,12 @@ export async function validateProposals(proposals, options = {}) {
     }
     totalChars += item.content.length;
     validItems.push(item);
+  }
+  const sortedPaths = [...seen].sort((a,b) => a.localeCompare(b));
+  for (let index=0; index<sortedPaths.length; index++) {
+    const current = sortedPaths[index];
+    const next = sortedPaths[index+1];
+    if (next && next.startsWith(current + '/')) errors.push('File/directory path conflict: ' + current + ' cannot be both a file and a parent directory of ' + next + '.');
   }
   if (totalChars > maxTotalChars) errors.push('Combined proposed file contents exceed the ' + maxTotalChars + ' character limit.');
   let tempDir = null;
