@@ -21,6 +21,10 @@ export async function validateProposals(proposals, options = {}) {
       errors.push('Invalid or unsafe proposed file path: ' + String(item && item.path));
       continue;
     }
+    if (item.path.split('/').some(part => !part || part === '.' || part === '..')) {
+      errors.push('Invalid path segment in proposed file path: ' + item.path);
+      continue;
+    }
     if (seen.has(item.path)) {
       errors.push('Duplicate proposed file path: ' + item.path);
       continue;
