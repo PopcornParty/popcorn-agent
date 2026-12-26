@@ -227,24 +227,29 @@ function resultView() {
         <div><small>PROPOSED VERSION</small><pre>${esc(item.content)}</pre></div>
       </div>
     </details>`).join('');
-  const applyControls = proposals && !result.applyResult ? `
+  const plan = result.plan ? `
+    <details class="agent-plan" open>
+      <summary><b>Inspection & implementation plan</b><span>PHASE 1 COMPLETE</span></summary>
+      <div class="plan-content">${esc(result.plan)}</div>
+    </details>` : '';
+  const applyControls = proposals && proposals.length && !result.applyResult ? `
     <div class="apply-controls">
       <label><input type="checkbox" id="review-approval"> I have reviewed the proposed file contents.</label>
       <button class="secondary-btn" id="apply-proposals" disabled>Create a separate review branch ↗</button>
     </div>` : '';
   const applied = result.applyResult ? `
-    <div class="apply-success"><b>Review branch created.</b><p>${esc(result.applyResult.note)}</p><a href="${esc(result.applyResult.url)}" target="_blank" rel="noopener noreferrer">Open branch on GitHub ↗</a></div>` : '';
+    <div class="apply-success"><b>Review branch created.</b><p>${esc(result.applyResult.note)}</p><a href="${esc(result.applyResult.url)}" target="_blank" rel="noopener noreferrer">Open review branch ↗</a></div>` : '';
   return `
-    <section class="panel result-panel" aria-live="polite">
-      <div class="panel-head"><div><span class="panel-kicker">AGENT RESULT</span><h3>${result.error ? 'Task could not run' : 'Task response'}</h3></div><span class="badge">${result.error ? 'ERROR' : 'COMPLETE'}</span></div>
+    <section class="panel result-panel">
+      <div class="panel-head"><div><span class="panel-kicker">AGENT OUTPUT</span><h3>${result.error ? 'Task needs attention' : 'Task complete'}</h3></div><span class="result-state">${result.error ? 'CHECK' : result.phase === 'planning-incomplete' ? 'PLAN INCOMPLETE' : result.phase === 'implementation-incomplete' ? 'PARTIAL' : 'REVIEW'}</span></div>
+      ${result.error ? '' : plan}
       <div class="result-answer">${esc(result.error || result.answer || '')}</div>
       ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · NOT APPLIED</div>' + proposals + '</div>' : ''}
       ${result.applyError ? '<p class="apply-error">' + esc(result.applyError) + '</p>' : ''}
       ${applyControls}${applied}
-      <p class="result-footnote">The agent does not execute repository code. Approved proposals are committed only to a new branch; your default branch is never changed.</p>
+      <p class="result-footnote">The agent now separates repository inspection and planning from implementation. It still cannot execute repository code in this version. Approved proposals are committed only to a new branch; your default branch is never changed.</p>
     </section>`;
 }
-
 async function startTask() {
   const input = document.querySelector('#task-input');
   const prompt = input.value.trim();
