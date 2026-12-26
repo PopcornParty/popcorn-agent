@@ -92,3 +92,25 @@ test('preview bounds proposed assets and proposal count', () => {
   assert.throws(() => buildSandboxedPreviewDocument('<p>x</p>',new Array(21).fill({path:'a',content:''})),/at most 20/);
   assert.throws(() => buildSandboxedPreviewDocument('x'.repeat(200001)),/limited to 200,000/);
 });
+
+
+test('preview bundles local images referenced from proposed CSS', () => {
+  const result = buildSandboxedPreviewDocument('<link rel="stylesheet" href="css/game.css">',[
+    {path:'css/game.css',content:'body{background-image:url("../images/scene.png")} .hero{background:url(../images/hero.webp)}'},
+    {path:'images/scene.png',content:'scene-bytes'},
+    {path:'images/hero.webp',content:'hero-bytes'}
+  ]);
+  assert.equal((result.match(/data:image\//g) || []).length,2);
+  assert.ok(result.includes('background-image:url("data:image/png;base64,'));
+  assert.ok(result.includes('background:url("data:image/webp;base64,'));
+});
+
+test('preview inlines nested proposed CSS imports and prevents import cycles', () => {
+  const result = buildSandboxedPreviewDocument('<link rel="stylesheet" href="css/main.css">',[
+    {path:'css/main.css',content:'@import "./theme.css"; body{color:white}'},
+    {path:'css/theme.css',content:'@import "./main.css"; h1{color:red}'}
+  ]);
+  assert.ok(result.includes('h1{color:red}'));
+  assert.ok(result.includes('body{color:white}'));
+  assert.equal((result.match(/<style>/g) || []).length,1);
+});
