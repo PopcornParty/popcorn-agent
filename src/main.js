@@ -227,6 +227,13 @@ function resultView() {
         <div><small>PROPOSED VERSION</small><pre>${esc(item.content)}</pre></div>
       </div>
     </details>`).join('');
+  const validation = result.validation ? `
+    <div class="validation-panel ${result.validation.ok ? 'passed' : 'failed'}">
+      <b>${result.validation.ok ? 'Static checks passed' : 'Static checks found issues'}</b>
+      <span>${result.validation.checked} file checks · no project code executed</span>
+      ${result.validation.errors?.length ? '<ul>' + result.validation.errors.map(error => '<li>' + esc(error) + '</li>').join('') + '</ul>' : ''}
+      ${result.validation.warnings?.length ? '<ul class="validation-warnings">' + result.validation.warnings.map(warning => '<li>' + esc(warning) + '</li>').join('') + '</ul>' : ''}
+    </div>` : '';
   const plan = result.plan ? `
     <details class="agent-plan" open>
       <summary><b>Inspection & implementation plan</b><span>PHASE 1 COMPLETE</span></summary>
@@ -243,6 +250,7 @@ function resultView() {
     <section class="panel result-panel">
       <div class="panel-head"><div><span class="panel-kicker">AGENT OUTPUT</span><h3>${result.error ? 'Task needs attention' : 'Task complete'}</h3></div><span class="result-state">${result.error ? 'CHECK' : result.phase === 'planning-incomplete' ? 'PLAN INCOMPLETE' : result.phase === 'implementation-incomplete' ? 'PARTIAL' : 'REVIEW'}</span></div>
       ${result.error ? '' : plan}
+      ${validation}
       <div class="result-answer">${esc(result.error || result.answer || '')}</div>
       ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · NOT APPLIED</div>' + proposals + '</div>' : ''}
       ${result.applyError ? '<p class="apply-error">' + esc(result.applyError) + '</p>' : ''}
