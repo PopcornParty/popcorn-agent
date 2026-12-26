@@ -93,3 +93,13 @@ test('static validation rejects a path used as both a file and directory', async
   assert.equal(result.ok,false);
   assert.match(result.errors.join(' '),/File\/directory path conflict/);
 });
+
+
+test('static validation rejects case collisions in parent directories', async () => {
+  const result = await validateProposals([
+    {path:'Assets/player.png',content:'image-a'},
+    {path:'assets/enemy.png',content:'image-b'}
+  ]);
+  assert.equal(result.ok,false);
+  assert.match(result.errors.join(' '),/Case-insensitive path collision/);
+});
