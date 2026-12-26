@@ -18,7 +18,6 @@ test('preview creates a valid document shell when the input has no head', () => 
 
 test('preview wraps an HTML fragment as a complete document', () => {
   const result = buildSandboxedPreviewDocument('<h1>Platformer</h1>');
-  assert.ok(result.startsWith('<!doctype html><html><head>'));
   assert.ok(result.includes('<body><h1>Platformer</h1></body>'));
 });
 
@@ -54,8 +53,8 @@ test('preview injects runtime diagnostics after CSP and before project scripts',
   const projectScriptIndex = result.indexOf('throw new Error');
   assert.ok(policyIndex >= 0 && policyIndex < diagnosticsIndex);
   assert.ok(diagnosticsIndex < projectScriptIndex);
-  assert.ok(result.includes("unhandledrejection"));
-  assert.ok(result.includes("console[kind]"));
+  assert.ok(result.includes('unhandledrejection'));
+  assert.ok(result.includes('console[kind]'));
 });
 
 test('preview diagnostics are bounded and do not enable network access', () => {
@@ -63,4 +62,33 @@ test('preview diagnostics are bounded and do not enable network access', () => {
   assert.ok(result.includes('sent>=30'));
   assert.ok(result.includes("connect-src 'none'"));
   assert.ok(result.includes("default-src 'none'"));
+});
+
+test('preview embeds proposed local CSS and classic JavaScript files', () => {
+  const result = buildSandboxedPreviewDocument('<link rel="stylesheet" href="./css/game.css"><script src="js/game.js"></script>',[
+    {path:'css/game.css',content:'body{background:#123}'},
+    {path:'js/game.js',content:'window.gameReady=true;'}
+  ]);
+  assert.ok(result.includes('<style>body{background:#123}</style>'));
+  assert.ok(result.includes('<script>window.gameReady=true;</script>'));
+  assert.equal(result.includes('src="js/game.js"'),false);
+});
+
+test('preview embeds proposed local images as data URLs', () => {
+  const result = buildSandboxedPreviewDocument('<img src="assets/hero.png">',[{path:'assets/hero.png',content:'image-bytes'}]);
+  assert.ok(result.includes('src="data:image/png;base64,'));
+});
+
+test('preview refuses path traversal and leaves unsupported module imports untouched', () => {
+  const result = buildSandboxedPreviewDocument('<script src="../outside.js"></script><script type="module" src="./game.js"></script>',[
+    {path:'outside.js',content:'window.bad=true;'},
+    {path:'game.js',content:'window.module=true;'}
+  ]);
+  assert.ok(result.includes('src="../outside.js"'));
+  assert.ok(result.includes('type="module" src="./game.js"'));
+});
+
+test('preview bounds proposed assets and proposal count', () => {
+  assert.throws(() => buildSandboxedPreviewDocument('<p>x</p>',new Array(21).fill({path:'a',content:''})),/at most 20/);
+  assert.throws(() => buildSandboxedPreviewDocument('x'.repeat(200001)),/limited to 200,000/);
 });

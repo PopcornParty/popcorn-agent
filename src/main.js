@@ -138,7 +138,8 @@ function bind() {
       const stage = document.querySelector('#preview-stage');
       state.previewDiagnostics = [];
       updatePreviewDiagnostics('Preview started. Runtime errors and console warnings will appear here.');
-      frame.srcdoc = buildSandboxedPreviewDocument(item.content);
+      const proposedFiles = state.latestResult?.proposals || [];
+      frame.srcdoc = buildSandboxedPreviewDocument(item.content, proposedFiles, item.path);
       stage.hidden = false;
       stage.scrollIntoView({behavior:'smooth',block:'nearest'});
     } catch (error) {
