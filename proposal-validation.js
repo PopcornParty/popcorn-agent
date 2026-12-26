@@ -51,11 +51,12 @@ export async function validateProposals(proposals, options = {}) {
     totalChars += item.content.length;
     validItems.push(item);
   }
-  const sortedPaths = [...seen].sort((a,b) => a.localeCompare(b));
-  for (let index=0; index<sortedPaths.length; index++) {
-    const current = sortedPaths[index];
-    const next = sortedPaths[index+1];
-    if (next && next.startsWith(current + '/')) errors.push('File/directory path conflict: ' + current + ' cannot be both a file and a parent directory of ' + next + '.');
+  for (const current of seen) {
+    const segments = current.split('/');
+    for (let index=1; index<segments.length; index++) {
+      const parent = segments.slice(0,index).join('/');
+      if (seen.has(parent)) errors.push('File/directory path conflict: ' + parent + ' cannot be both a file and a parent directory of ' + current + '.');
+    }
   }
   if (totalChars > maxTotalChars) errors.push('Combined proposed file contents exceed the ' + maxTotalChars + ' character limit.');
   let tempDir = null;
