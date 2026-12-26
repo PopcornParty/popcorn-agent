@@ -25,7 +25,7 @@
     "productName": "Popcorn Agent",
     "asar": true,
     "directories": { "output": "release" },
-    "files": ["desktop/**/*","server.js","dist/**/*","package.json","proposal-validation.js","repository-search.js","agent-limits.js","model-client.js"],
+    "files": ["desktop/**/*","server.js","dist/**/*","package.json","proposal-validation.js","repository-search.js","agent-limits.js","model-client.js","sandbox-preview.js"],
     "artifactName": "Popcorn-Agent-Setup-${version}.${ext}",
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "perMachine": false }
