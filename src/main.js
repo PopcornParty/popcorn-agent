@@ -18,6 +18,8 @@ const state = {
   engineOnline: null,
   localAIOnline: false,
   localModels: [],
+  runtime: window.location.hostname.endsWith('.app.github.dev') ? 'codespaces' : 'local',
+  previewUrl: '',
   tab: 'workspace',
   previewDiagnostics: []
 };
@@ -96,10 +98,11 @@ function workspaceView() {
 
 function settingsView() {
   return `
-    <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub sign-in stays in the engine's memory. Local AI runs on this PC through Ollama; no provider key is needed.</p>
+    <section class="page-content"><div class="eyebrow"><span class="spark">✳</span> CONFIGURATION</div><h1 class="page-title">Connections &<br><em>models.</em></h1><p class="subhead">GitHub sign-in stays in the engine's memory. ${state.runtime === 'codespaces' ? 'AI runs inside this GitHub Codespace, so your PC can be switched off while the cloud workspace is running.' : 'AI runs on this PC through Ollama; no provider key is needed.'}</p>
+      ${state.runtime === 'codespaces' ? '<div class="cloud-workspace-card"><b>☁ CLOUD WORKSPACE ACTIVE</b><p>Your coding agent and AI model run in GitHub Codespaces. Keep this Codespace running to use it from your phone. It may stop automatically after inactivity.</p>'+(state.previewUrl ? '<a href="'+esc(state.previewUrl)+'" target="_blank" rel="noopener noreferrer">Open this workspace link ↗</a>' : '')+'</div>' : '<div class="cloud-workspace-card"><b>USE IT WITH YOUR PC OFF</b><p>Create the cloud workspace once, then open its private preview link on your phone. Your PC does not need to stay on.</p><a href="https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=PopcornParty%2Fpopcorn-agent" target="_blank" rel="noopener noreferrer">Create Popcorn Agent cloud workspace ↗</a></div>'}
       <div class="settings-grid">
         <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">01 / SOURCE CONTROL</span><h3>GitHub account</h3></div><span class="badge">GITHUB APP</span></div><p class="field-help">Sign in securely through GitHub. Popcorn Agent never asks for your GitHub password or a personal access token. Access is limited to repositories where you installed this app.</p>${state.githubLogin ? '<div class="connected-account">Connected as <b>'+esc(state.githubLogin)+'</b></div><label>Choose repository</label><select id="repo-select"><option value="">Select a repository…</option>'+state.repositories.map(r=>'<option value="'+esc(r.full_name)+'" '+(state.repo===r.full_name?'selected':'')+'>'+esc(r.full_name)+(r.private?' · private':'')+'</option>').join('')+'</select><button class="secondary-btn" id="refresh-repos">Refresh repositories</button> <button class="secondary-btn" id="disconnect-github">Disconnect</button>' : '<button class="secondary-btn" id="connect-github">Connect GitHub ↗</button>'}<div class="inline-status" id="github-status">${state.githubLogin ? (state.repo ? 'Repository selected: '+esc(state.repo) : 'Choose a repository to begin.') : ''}</div><div id="device-flow-box"></div><p class="field-help">Permissions: repository metadata (read) and contents (read/write). Approval is still required before a new branch is created.</p></div>
-        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / BUILT-IN INTELLIGENCE</span><h3>Local AI model</h3></div><span class="badge">NO API KEY</span></div><p class="field-help">Popcorn Agent uses Ollama to run an open coding model directly on your Windows PC. No provider account or API key. First install Ollama, then download the model once.</p><label>Local model endpoint</label><input id="endpoint-input" value="${esc(state.endpoint)}" readonly><label>Model</label><input id="model-input" value="${esc(state.model)}"><p class="field-help">Recommended starting model: Qwen 3.5 4B (about 4 GB download). Your RTX 5060 8 GB is supported by Ollama. Larger projects may take longer and a small local model can still make mistakes.</p><button class="secondary-btn" id="save-model">Save local model settings</button><div class="inline-status" id="model-status">Ollama must be installed and running on this PC. Codespaces cannot use your PC's GPU.</div><button class="secondary-btn" id="download-model">Download selected model</button><p class="field-help">Install Ollama from <a href="https://ollama.com/download/windows" target="_blank" rel="noopener noreferrer">ollama.com/download/windows</a>, open it, then use the download button above.</p></div>
+        <div class="panel settings-card"><div class="panel-head"><div><span class="panel-kicker">02 / BUILT-IN INTELLIGENCE</span><h3>${state.runtime === 'codespaces' ? 'Cloud AI model' : 'Local AI model'}</h3></div><span class="badge">NO API KEY</span></div><p class="field-help">${state.runtime === 'codespaces' ? 'Ollama runs inside your GitHub Codespace on its cloud CPU. It keeps working while your PC is off, provided the Codespace is running. First download the model once.' : 'Ollama runs an open coding model directly on your Windows PC. No provider account or API key. First install Ollama, then download the model once.'}</p><label>Ollama endpoint</label><input id="endpoint-input" value="${esc(state.endpoint)}" readonly><label>Model</label><input id="model-input" value="${esc(state.model)}"><p class="field-help">Recommended starting model: Qwen 3.5 4B (about 4 GB download). ${state.runtime === 'codespaces' ? 'Codespaces uses CPU rather than your RTX 5060, so responses can be noticeably slower. A 4-core / 16 GB Codespace is recommended if available.' : 'Your RTX 5060 8 GB is supported by Ollama.'} Larger projects may take longer and a small model can still make mistakes.</p><button class="secondary-btn" id="save-model">Save local model settings</button><div class="inline-status" id="model-status">${state.runtime === 'codespaces' ? 'Ollama is installed in the Codespace. Download the model here once.' : 'Ollama must be installed and running on this PC.'}</div><button class="secondary-btn" id="download-model">Download selected model</button>${state.runtime === 'codespaces' ? '<p class="field-help">Ollama is set up automatically when this Codespace is created. Use the button above to download the model.</p>' : '<p class="field-help">Install Ollama from <a href="https://ollama.com/download/windows" target="_blank" rel="noopener noreferrer">ollama.com/download/windows</a>, open it, then use the download button above.</p>'}</div>
       </div>
       <div class="panel safety-card"><span class="panel-kicker">03 / EXECUTION POLICY</span><h3>Review before running code</h3><p>Repository files are untrusted input. A future runner must isolate builds, restrict network access and keep secrets outside the execution environment. Changes should be reviewed before they are pushed.</p></div>
     </section>`;
@@ -342,7 +345,7 @@ async function startTask(previewFiles = []) {
   await checkEngine();
   const installedModel = state.localModels.some(name => name === state.model || name.startsWith(state.model + ':'));
   if (!state.localAIOnline) {
-    state.latestResult = {error:'Ollama is not running on the same computer as the Popcorn Agent engine. Install and open Ollama, then try again. The GitHub Codespaces preview cannot use your Windows PC GPU.'};
+    state.latestResult = {error:state.runtime === 'codespaces' ? 'Cloud AI is still starting or Ollama is not running in this Codespace. Wait a moment, refresh the page, and check Connections & models.' : 'Ollama is not running on this PC. Install and open Ollama, then try again.'};
     render(); return;
   }
   if (!installedModel) {
@@ -401,13 +404,15 @@ async function checkEngine() {
     const response = await fetch('/api/health');
     const health = await response.json().catch(() => ({}));
     state.engineOnline = response.ok;
+    state.runtime = health.runtime === 'codespaces' ? 'codespaces' : 'local';
+    state.previewUrl = typeof health.previewUrl === 'string' ? health.previewUrl : '';
     state.localAIOnline = Boolean(health.localAI && health.localAI.online);
     state.localModels = health.localAI && health.localAI.models || [];
   } catch {
     state.engineOnline = false;
   }
   const status = document.querySelector('#engine-status');
-  if (status) status.textContent = state.engineOnline ? (state.localAIOnline ? 'Engine online · Local AI ready' : 'Engine online · Ollama not detected') : 'Engine offline · restart Popcorn Agent';
+  if (status) status.textContent = state.engineOnline ? (state.localAIOnline ? (state.runtime === 'codespaces' ? 'Cloud workspace online · AI ready' : 'Engine online · Local AI ready') : (state.runtime === 'codespaces' ? 'Cloud workspace online · AI starting' : 'Engine online · Ollama not detected')) : 'Engine offline · restart Popcorn Agent';
 }
 
 render();
