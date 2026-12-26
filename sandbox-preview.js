@@ -77,7 +77,7 @@ export function buildSandboxedPreviewDocument(html, files = [], htmlPath = 'inde
     if (!/\brel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
     const href = attribute(tag,'href');
     const css = href && resolve(href);
-    return typeof css === 'string' ? '<style>' + css.replace(/<\/style/gi,'<\\/style') + '</style>' : tag;
+    return typeof css === 'string' ? '<style>' + bundleCss(css,safePath(href,htmlPath)).replace(/<\/style/gi,'<\\/style') + '</style>' : tag;
   });
   body = body.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (whole, attrs) => {
     const src = attribute('<script ' + attrs + '>','src');
