@@ -26,10 +26,11 @@ The Codespace may need to be started again if it is stopped. GitHub applies acco
 - Lets the model prepare complete file-change proposals for human review.
 - Shows current and proposed file contents side by side for review.
 - Supports up to 20 proposed files per task, with a 20,000-character per-file limit and a 400,000-character combined limit.
-- Previews can bundle proposed sibling CSS, classic JavaScript and common image files into an isolated HTML document; ES modules and arbitrary local asset formats are not bundled.
+- Previews can bundle proposed sibling CSS, classic JavaScript, CSS imports and supported image files into an isolated HTML document; ES modules and arbitrary local asset formats are not bundled.
+- Runtime errors from an isolated preview can be sent back to the agent for repair. The repair workflow supplies the exact uncommitted proposal files through a bounded read-only tool, so the agent can inspect and revise the code that actually failed.
 - Runs syntax-only checks on proposed JavaScript and JSON, and blocks unsafe paths, Windows case-insensitive filename collisions, reserved Windows names, file/directory path conflicts, and oversized changes.
 - Creates an atomic commit on a new review branch only after explicit in-app approval; never changes or merges the default branch.
-- Does not execute repository code; static validation checks syntax only.
+- Does not execute repository tests or terminal commands. An HTML preview does run inside a restricted browser iframe; its runtime diagnostics can guide a follow-up repair, but this is not a substitute for testing the full project.
 
 ## Windows desktop app
 
