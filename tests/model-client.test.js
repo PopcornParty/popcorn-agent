@@ -26,9 +26,11 @@ test('model client turns a timeout into a useful Ollama error', async () => {
   await assert.rejects(
     requestModel('http://127.0.0.1:11434/v1','qwen3.5:4b',[],[],{
       timeoutMs:10,
-      fetchImpl:async (_url,options)=>new Promise((_resolve,reject)=>{
-        options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
-      })
+      fetchImpl:async (_url,options)=>{
+        await new Promise(resolve=>setTimeout(resolve,25));
+        if (options.signal.aborted) throw options.signal.reason;
+        return {ok:true,json:async()=>({choices:[]})};
+      }
     }),
     /timed out after 1 seconds/
   );
@@ -59,9 +61,11 @@ test('model client timeout also covers a stalled response body', async () => {
       timeoutMs:10,
       fetchImpl:async (_url,options)=>({
         ok:true,
-        json:()=>new Promise((_resolve,reject)=>{
-          options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
-        })
+        json:async()=>{
+          await new Promise(resolve=>setTimeout(resolve,25));
+          if (options.signal.aborted) throw options.signal.reason;
+          return {choices:[]};
+        }
       })
     }),
     /timed out after 1 seconds/
