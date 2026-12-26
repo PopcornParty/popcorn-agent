@@ -33,3 +33,17 @@ test('preview rejects non-text and oversized documents', () => {
   assert.throws(() => buildSandboxedPreviewDocument(null), /must be a string/);
   assert.throws(() => buildSandboxedPreviewDocument('x'.repeat(200001)), /limited to 200,000/);
 });
+
+
+test('preview moves early executable content behind the injected policy', () => {
+  const result = buildSandboxedPreviewDocument('<script>window.previewStarted=true;</script><html><head></head><body>Game</body></html>');
+  assert.ok(result.indexOf('Content-Security-Policy') < result.indexOf('<script>'));
+  assert.match(result, /connect-src 'none'/);
+});
+
+test('preview only permits Three.js package scripts from the two approved CDNs', () => {
+  const result = buildSandboxedPreviewDocument('<p>Game</p>');
+  assert.match(result, /https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/three@\\*\\//);
+  assert.match(result, /https:\\/\\/unpkg\\.com\\/three@\\*\\//);
+  assert.doesNotMatch(result, /script-src[^;]*https:\\/\\/evil\\.example/);
+});
