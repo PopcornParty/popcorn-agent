@@ -75,3 +75,6 @@ button,a,select{touch-action:manipulation}
   .preview-stage iframe{height:65vh;min-height:360px;max-height:620px}
   .apply-controls button{min-height:44px}
 }
+
+
+.cloud-cta{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:14px;padding:15px 17px;border:1px solid #4b3834;border-radius:9px;background:linear-gradient(110deg,#241b1b,#19191c 70%)}.cloud-cta b{display:block;font-size:11px;color:#f0e9e6}.cloud-cta small{display:block;margin-top:5px;color:#999194;font-size:9px;line-height:1.6}.cloud-cta a{flex-shrink:0;padding:10px 12px;border-radius:6px;background:#ff604d;color:#1d1514;text-decoration:none;font-size:10px;font-weight:800}.cloud-cta a:hover{background:#ff7969}@media(max-width:620px){.cloud-cta{align-items:flex-start;flex-direction:column;gap:11px;padding:13px}.cloud-cta a{width:100%;text-align:center}}
