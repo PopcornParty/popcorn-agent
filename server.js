@@ -119,7 +119,7 @@ async function runAgent(input, token) {
   if (!endpoint || !model || typeof prompt !== 'string' || !prompt.trim()) throw new Error('Local model, endpoint and task are required.');
   const parsedEndpoint = new URL(endpoint);
   if (parsedEndpoint.protocol !== 'http:' || !['127.0.0.1','localhost'].includes(parsedEndpoint.hostname) || parsedEndpoint.port !== '11434') throw new Error('Popcorn Agent currently connects only to the local Ollama service on port 11434.');
-  const base = endpoint.replace(/\\/$/,'');
+  const base = endpoint.replace(/\/$/,'');
   const repoInfo = await github(repo,token);
   const context = {repo,token,defaultBranch:repoInfo.default_branch,proposals:[]};
   const messages = [
