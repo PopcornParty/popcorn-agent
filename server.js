@@ -12,6 +12,7 @@ const MAX_TOTAL_PROPOSAL_CHARS = 400000;
 const MAX_FILE_CHARS = 20000;
 const MAX_TREE_ITEMS = 180;
 const MAX_SEARCH_RESULTS = 40;
+const MODEL_TIMEOUT_MS = Number(process.env.MODEL_TIMEOUT_MS) || (process.env.CODESPACES === 'true' ? 300000 : 120000);
 const GITHUB_CLIENT_ID = 'Iv23liKjhsg7mOvnRvLS';
 const GITHUB_APP_ID = 6397502;
 const sessions = new Map();
@@ -153,7 +154,7 @@ async function runAgent(input, token) {
   if (!token || token.length > 500) throw new Error('A GitHub token is required for this session.');
   if (!endpoint || !model || typeof prompt !== 'string' || !prompt.trim()) throw new Error('Local model, endpoint and task are required.');
   const parsedEndpoint = new URL(endpoint);
-  if (parsedEndpoint.protocol !== 'http:' || !['127.0.0.1','localhost'].includes(parsedEndpoint.hostname) || parsedEndpoint.port !== '11434') throw new Error('Popcorn Agent currently connects only to the local Ollama service on port 11434.');
+  if (parsedEndpoint.protocol !== 'http:' || !['127.0.0.1','localhost'].includes(parsedEndpoint.hostname) || parsedEndpoint.port !== '11434') throw new Error('Popcorn Agent connects to the Ollama service running beside its engine (port 11434). In Codespaces, this is the cloud workspace, not your phone or PC.');
   const base = endpoint.replace(/\/$/,'');
   const repoInfo = await github(repo,token);
   const context = {repo,token,defaultBranch:repoInfo.default_branch,proposals:previewProposals,fileTree:null,previewFiles};
@@ -166,7 +167,7 @@ async function runAgent(input, token) {
   let totalRounds = 0;
   let planningComplete = false;
   for (let round=0; round<MAX_TOOL_ROUNDS; round++) {
-    const message = await requestModel(base,model,messages,inspectionTools);
+    const message = await requestModel(base,model,messages,inspectionTools,{timeoutMs:MODEL_TIMEOUT_MS});
     totalRounds++;
     messages.push(message);
     const calls = message.tool_calls || [];
@@ -189,7 +190,7 @@ async function runAgent(input, token) {
   let implementationComplete = false;
   let answer = '';
   for (let round=0; round<MAX_TOOL_ROUNDS; round++) {
-    const message = await requestModel(base,model,messages,tools);
+    const message = await requestModel(base,model,messages,tools,{timeoutMs:MODEL_TIMEOUT_MS});
     totalRounds++;
     messages.push(message);
     const calls = message.tool_calls || [];
@@ -264,7 +265,9 @@ const server = http.createServer(async (req,res) => {
         localAI = {online:true,models:(data.models || []).map(item => item.name)};
       }
     } catch {}
-    return json(res,200,{ok:true,service:'popcorn-agent-local-engine',localAI});
+    const inCodespaces = process.env.CODESPACES === 'true' && /^[a-z0-9-]+$/i.test(process.env.CODESPACE_NAME || '');
+    const previewUrl = inCodespaces ? 'https://' + process.env.CODESPACE_NAME + '-5173.app.github.dev' : '';
+    return json(res,200,{ok:true,service:'popcorn-agent-engine',runtime:inCodespaces?'codespaces':'local',previewUrl,modelTimeoutMs:MODEL_TIMEOUT_MS,localAI});
   }
   const routes = ['/api/agent','/api/apply','/api/github/start','/api/github/poll','/api/github/repos','/api/github/disconnect','/api/ollama/pull'];
   if (req.method !== 'POST' || !routes.includes(req.url)) return json(res,404,{error:'Not found'});
