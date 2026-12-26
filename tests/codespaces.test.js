@@ -7,11 +7,13 @@ const installScript = readFileSync(new URL('../.devcontainer/install-ollama.sh',
 const startScript = readFileSync(new URL('../.devcontainer/start-services.sh',import.meta.url),'utf8');
 
 test('Codespaces installs Ollama and starts the cloud app automatically', () => {
-  assert.match(config.postCreateCommand,/install-ollama\.sh/);
-  assert.match(config.postStartCommand,/start-services\.sh/);
-  assert.match(installScript,/https:\/\/ollama\.com\/install\.sh/);
+  assert.match(config.postCreateCommand,/install-ollama\\.sh/);
+  assert.match(config.postStartCommand,/start-services\\.sh/);
+  assert.match(installScript,/https:\\/\\/ollama\\.com\\/install\\.sh/);
   assert.match(startScript,/ollama serve/);
-  assert.match(startScript,/npm run dev/);
+  assert.match(startScript,/npm run engine/);
+  assert.match(startScript,/npm run vite/);
+  assert.match(startScript,/127\\.0\\.0\\.1:5173/);
 });
 
 test('Codespaces exposes only the private web preview and keeps the engine private', () => {
