@@ -1,4 +1,5 @@
 import './style.css';
+import { buildSandboxedPreviewDocument } from '../sandbox-preview.js';
 
 const state = {
   repo: '',
@@ -82,7 +83,7 @@ function workspaceView() {
         <textarea id="task-input" placeholder="Describe what you want to build, fix or investigate…"></textarea>
         <div class="composer-footer"><div class="attach-hint">⌁ <span>Connect a repository to give the agent project context.</span></div><button class="run-btn" id="start-task">Start task <span>↗</span></button></div>
       </div>
-      <div class="quick-row"><span>TRY A TASK</span><button data-prompt="Inspect this repository and explain its architecture, entry points, and how to run its tests.">Understand my codebase <span>↗</span></button><button data-prompt="Review this project for bugs and reliability issues. Report findings with file paths and evidence; do not change files yet.">Find bugs <span>↗</span></button><button data-prompt="Create a clear implementation plan for the next meaningful improvement to this project. Do not change files yet.">Plan an improvement <span>↗</span></button><button data-prompt="Build a complete, polished, playable 3D platformer game in this repository. First inspect the file tree, package.json, current app entry point and existing conventions. Then implement the actual game, not a mock-up or screenshot. Use Three.js if it fits the project; otherwise use the most suitable existing 3D stack. Deliver a cohesive browser game with a real render loop, responsive keyboard controls (WASD and arrows), mouse/touch support where practical, a third-person follow camera, gravity, jumping, reliable platform collision, multiple connected platforms at different heights, gaps, moving hazards, collectibles, checkpoints, a finish goal, a start screen, pause/restart, win and fall/retry states, and an on-screen controls guide. Include clear visual feedback, sensible lighting/materials, a responsive layout and readable HUD. Keep dependencies minimal, update package.json only when necessary, and make sure the entry point and scripts actually launch the game. Read every file you need before proposing changes. Provide complete contents for each changed file, not snippets or placeholders, and include a concise run/test checklist in the final explanation. Stay within the review proposal file and size limits.">Build a 3D platformer <span>↗</span></button></div>
+      <div class="quick-row"><span>TRY A TASK</span><button data-prompt="Inspect this repository and explain its architecture, entry points, and how to run its tests.">Understand my codebase <span>↗</span></button><button data-prompt="Review this project for bugs and reliability issues. Report findings with file paths and evidence; do not change files yet.">Find bugs <span>↗</span></button><button data-prompt="Create a clear implementation plan for the next meaningful improvement to this project. Do not change files yet.">Plan an improvement <span>↗</span></button><button data-prompt="Build a complete, polished, playable 3D platformer game in this repository. Prefer a self-contained index.html with inline CSS and JavaScript, procedural geometry instead of local assets, and Three.js loaded from jsDelivr or unpkg so the isolated HTML preview can display it. First inspect the file tree, package.json, current app entry point and existing conventions. Then implement the actual game, not a mock-up or screenshot. Use Three.js if it fits the project; otherwise use the most suitable existing 3D stack. Deliver a cohesive browser game with a real render loop, responsive keyboard controls (WASD and arrows), mouse/touch support where practical, a third-person follow camera, gravity, jumping, reliable platform collision, multiple connected platforms at different heights, gaps, moving hazards, collectibles, checkpoints, a finish goal, a start screen, pause/restart, win and fall/retry states, and an on-screen controls guide. Include clear visual feedback, sensible lighting/materials, a responsive layout and readable HUD. Keep dependencies minimal, update package.json only when necessary, and make sure the entry point and scripts actually launch the game. Read every file you need before proposing changes. Provide complete contents for each changed file, not snippets or placeholders, and include a concise run/test checklist in the final explanation. Stay within the review proposal file and size limits.">Build a 3D platformer <span>↗</span></button></div>
       ${resultView()}
     </section>
     <section class="lower-grid">
@@ -125,6 +126,28 @@ function bind() {
   const applyButton = document.querySelector('#apply-proposals');
   reviewApproval?.addEventListener('change', () => { if (applyButton) applyButton.disabled = !reviewApproval.checked; });
   applyButton?.addEventListener('click', applyProposals);
+  document.querySelectorAll('[data-preview-index]').forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.previewIndex);
+    const item = state.latestResult?.proposals?.[index];
+    if (!item || !/\.html?$/i.test(item.path)) return;
+    try {
+      const frame = document.querySelector('#sandbox-preview');
+      const stage = document.querySelector('#preview-stage');
+      frame.srcdoc = buildSandboxedPreviewDocument(item.content);
+      stage.hidden = false;
+      stage.scrollIntoView({behavior:'smooth',block:'nearest'});
+    } catch (error) {
+      const stage = document.querySelector('#preview-stage');
+      stage.hidden = false;
+      stage.textContent = 'Preview unavailable: ' + error.message;
+    }
+  }));
+  document.querySelector('#close-preview')?.addEventListener('click', () => {
+    const frame = document.querySelector('#sandbox-preview');
+    if (frame) { frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; }
+    const stage = document.querySelector('#preview-stage');
+    if (stage) stage.hidden = true;
+  });
 }
 
 async function connectGithub() {
@@ -219,7 +242,15 @@ async function downloadModel() {
 function resultView() {
   if (!state.latestResult) return '';
   const result = state.latestResult;
-  const proposals = (result.proposals || []).map((item, index) => `
+  const proposalItems = result.proposals || [];
+  const htmlFiles = proposalItems.map((item,index)=>({item,index})).filter(({item})=>/\.html?$/i.test(item.path));
+  const previewControls = htmlFiles.length ? `
+    <div class="preview-controls">
+      <div><b>Isolated HTML preview</b><small>Runs in a sandboxed frame with no parent-page access and network requests blocked. Local asset files are not bundled yet.</small></div>
+      <div class="preview-buttons">${htmlFiles.map(({item,index})=>'<button class="secondary-btn" data-preview-index="'+index+'">Preview '+esc(item.path)+'</button>').join('')}</div>
+      <div id="preview-stage" class="preview-stage" hidden><div class="preview-toolbar"><span>UNTRUSTED PROJECT PREVIEW · ISOLATED</span><button class="secondary-btn" id="close-preview">Close preview</button></div><iframe id="sandbox-preview" title="Isolated proposed HTML preview" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe></div>
+    </div>` : '';
+  const proposals = proposalItems.map((item, index) => `
     <details class="proposal"><summary><b>${esc(item.path)}</b><span>${item.baseSha ? 'UPDATE' : 'NEW FILE'} · REVIEW ${index + 1}</span></summary>
       <p>${esc(item.reason)}</p>
       <div class="proposal-diff">
@@ -251,6 +282,7 @@ function resultView() {
       <div class="panel-head"><div><span class="panel-kicker">AGENT OUTPUT</span><h3>${result.error ? 'Task needs attention' : 'Task complete'}</h3></div><span class="result-state">${result.error ? 'CHECK' : result.phase === 'planning-incomplete' ? 'PLAN INCOMPLETE' : result.phase === 'implementation-incomplete' ? 'PARTIAL' : 'REVIEW'}</span></div>
       ${result.error ? '' : plan}
       ${validation}
+      ${previewControls}
       <div class="result-answer">${esc(result.error || result.answer || '')}</div>
       ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · ' + proposals.length + ' FILES · NOT APPLIED</div>' + proposals + '</div>' : ''}
       ${result.applyError ? '<p class="apply-error">' + esc(result.applyError) + '</p>' : ''}
