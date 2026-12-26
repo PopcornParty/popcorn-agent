@@ -144,7 +144,7 @@ function bind() {
   }));
   document.querySelector('#close-preview')?.addEventListener('click', () => {
     const frame = document.querySelector('#sandbox-preview');
-    if (frame) frame.srcdoc = 'about:blank';
+    if (frame) { frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; }
     const stage = document.querySelector('#preview-stage');
     if (stage) stage.hidden = true;
   });
