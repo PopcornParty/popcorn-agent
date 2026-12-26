@@ -35,7 +35,33 @@ after(async () => {
 test('health endpoint reports the local engine', async () => {
   const response = await fetch(base + '/api/health');
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, service: 'popcorn-agent-local-engine' });
+  const data = await response.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.service, 'popcorn-agent-local-engine');
+  assert.equal(typeof data.localAI.online, 'boolean');
+  assert.ok(Array.isArray(data.localAI.models));
+});
+
+test('local model pull rejects invalid model identifiers', async () => {
+  const response = await fetch(base + '/api/ollama/pull', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+    body: JSON.stringify({ model: '../unexpected' })
+  });
+  assert.equal(response.status, 400);
+  const data = await response.json();
+  assert.match(data.error, /Invalid model name/);
+});
+
+test('oversized request bodies are rejected', async () => {
+  const response = await fetch(base + '/api/github/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+    body: JSON.stringify({ payload: 'x'.repeat(1_000_001) })
+  });
+  assert.equal(response.status, 400);
+  const data = await response.json();
+  assert.match(data.error, /Request is too large/);
 });
 
 test('unknown routes return 404', async () => {

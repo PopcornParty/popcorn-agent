@@ -1,16 +1,16 @@
 # Popcorn Agent
 
-A GitHub-connected AI coding workspace with a local agent engine, an OpenAI-compatible model API, repository inspection tools, and review-only code proposals. The project includes a Windows desktop app, installer pipeline, and a GitHub Codespaces cloud test environment.
+A GitHub-connected AI coding workspace with a local agent engine, an Ollama-powered local model, repository inspection tools, and review-only code proposals. The project includes a Windows desktop app, installer pipeline, and a GitHub Codespaces cloud test environment.
 
 ## Test it in GitHub Codespaces
 
-Codespaces runs the app and its local engine on a GitHub-hosted development machine, so you can test the real agent in a browser before installing the Windows app.
+Codespaces runs the interface and local engine on a GitHub-hosted development machine. It is useful for checking the UI and GitHub connection, but it cannot run inference on your Windows PC's Ollama model.
 
 1. Open the repository: https://github.com/PopcornParty/popcorn-agent
 2. Select **Code → Codespaces → Create codespace on main**.
 3. Wait for the environment to finish setup. It installs dependencies and starts the app.
 4. Open the forwarded **Popcorn Agent preview** port (5173) in your browser. The port is private to your Codespaces account by default.
-5. In **Connections & models**, sign in with the GitHub App, choose an installed repository, and enter your own compatible model provider details.
+5. In **Connections & models**, sign in with the GitHub App and choose a repository. Codespaces can preview the interface, but your Windows PC's GPU is not available inside Codespaces; local model inference must run in the Windows desktop app.
 
 The Codespace may need to be started again if it is stopped. GitHub applies account-specific usage limits and may require an eligible plan; do not enable paid usage unless you understand the cost. Codespaces is a test environment, not permanent public hosting.
 
@@ -19,7 +19,8 @@ The Codespace may need to be started again if it is stopped. GitHub applies acco
 - Signs in through the official GitHub App Device Flow; the GitHub user access token stays in the engine's memory, not the browser or repository.
 - Lists repositories that are both accessible to the signed-in user and included in the GitHub App installation; choose one repository per task.
 - Inspects the repository file tree and reads text files.
-- Runs a model tool-call loop so the model can inspect relevant files before answering.
+- Runs an Ollama/OpenAI-compatible model tool-call loop so the model can inspect relevant files before answering.
+- Defaults to the local Ollama endpoint (`http://127.0.0.1:11434/v1`) and Qwen 3.5 4B; no external provider API key is required.
 - Lets the model prepare complete file-change proposals for human review.
 - Shows current and proposed file contents side by side for review.
 - Creates an atomic commit on a new review branch only after explicit in-app approval; never changes or merges the default branch.
@@ -62,16 +63,18 @@ The installer is written to the `release` directory.
 2. Open **Connections & models** and choose **Connect GitHub**.
 3. Enter the one-time device code only at GitHub's official device sign-in page. The app never asks for your GitHub password or a personal access token.
 4. Choose a repository from the list.
-5. Enter an HTTPS OpenAI-compatible API base URL, model ID, and provider API key.
-6. Start a task from the workspace.
+5. Install Ollama for Windows from https://ollama.com/download/windows.
+6. Open Popcorn Agent and go to **Connections & models**.
+7. Click **Download selected model** and wait for the download to finish (about 3.3–4 GB).
+8. Keep Ollama running, connect a repository, and start a task from the workspace.
 
-The model API base URL should be the provider's API root, usually ending in `/v1`; the engine calls `/chat/completions`.
+The default model API base URL is Ollama's local OpenAI-compatible endpoint, `http://127.0.0.1:11434/v1`; the engine calls `/chat/completions`. This build intentionally accepts only the local Ollama service; remote model providers are not currently supported.
 
-The GitHub user access token is held in the engine process memory and is not sent to the browser, written to disk, or included in task prompts. It expires; reconnect when asked. In Codespaces, the engine runs on GitHub's cloud development machine, so the token is held in that Codespace process memory—not on your PC. In the installed desktop app, the engine runs locally. The model provider API key remains in browser-tab memory and is sent to the engine when a task runs. Never paste credentials into task prompts or commit them to the repository.
+The GitHub user access token is held in the engine process memory and is not sent to the browser, written to disk, or included in task prompts. It expires; reconnect when asked. In Codespaces, the engine runs on GitHub's cloud development machine, so the token is held in that Codespace process memory—not on your PC. In the installed desktop app, the engine runs locally. Local Ollama does not require an API key. The app sends a placeholder token only for OpenAI-compatible endpoint compatibility. Never paste credentials into task prompts or commit them to the repository.
 
 ## Important limitations
 
-This is an early build, not a fully autonomous cloud agent. The model provider must support OpenAI-style chat completions and function/tool calling. Provider quotas, API pricing, GitHub rate limits, and network availability still apply.
+This is an early build, not a fully autonomous cloud agent. The configured model must support OpenAI-style chat completions and function/tool calling. Local inference has no per-token provider charge, but uses your PC's memory, GPU and electricity. Model downloads require internet and disk space. Codespaces does not have access to the GPU in your Windows PC; run the desktop app locally for local inference. Remote model providers may have quotas or costs.
 
 The agent can inspect files and prepare proposals. After you expand and review the proposed contents, you can explicitly approve creating a new branch with one atomic commit. The default branch is never changed or merged. The agent does not yet run repository tests, execute terminal commands, edit arbitrary local folders, or keep working after the app closes. GitHub access is limited to the repositories selected in the GitHub App installation and the permissions granted there. Review generated code carefully before using it.
 
