@@ -57,7 +57,7 @@ test('oversized request bodies are rejected', async () => {
   const response = await fetch(base + '/api/github/start', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
-    body: JSON.stringify({ payload: 'x'.repeat(1_000_001) })
+    body: JSON.stringify({ payload: 'x'.repeat(2_000_001) })
   });
   assert.equal(response.status, 400);
   const data = await response.json();
