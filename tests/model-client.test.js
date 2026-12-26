@@ -51,3 +51,19 @@ test('model client rejects empty assistant responses', async () => {
     /no assistant message/
   );
 });
+
+
+test('model client timeout also covers a stalled response body', async () => {
+  await assert.rejects(
+    requestModel('http://127.0.0.1:11434/v1','qwen3.5:4b',[],[],{
+      timeoutMs:10,
+      fetchImpl:async (_url,options)=>({
+        ok:true,
+        json:()=>new Promise((_resolve,reject)=>{
+          options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
+        })
+      })
+    }),
+    /timed out after 1 seconds/
+  );
+});
