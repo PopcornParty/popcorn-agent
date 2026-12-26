@@ -2,12 +2,12 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { validateProposals } from './proposal-validation.js';
 import { searchRepositoryPaths } from './repository-search.js';
+import { MAX_TOOL_ROUNDS } from './agent-limits.js';
 
 const PORT = Number(process.env.AGENT_PORT || 8787);
 const MAX_BODY = 2000000;
 const MAX_PROPOSAL_FILES = 20;
 const MAX_TOTAL_PROPOSAL_CHARS = 400000;
-const MAX_TOOL_ROUNDS = 7;
 const MAX_FILE_CHARS = 20000;
 const MAX_TREE_ITEMS = 180;
 const MAX_SEARCH_RESULTS = 40;
