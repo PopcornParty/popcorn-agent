@@ -91,6 +91,7 @@ The agent can inspect files and prepare proposals. After you expand and review t
 - `repository-search.js` — bounded, ranked repository path search helper.
 - `agent-limits.js` — shared, tested tool-round safety limit.
 - `model-client.js` — timeout-protected Ollama chat-completions client.
+- `sandbox-preview.js` — restrictive Content Security Policy wrapper for isolated HTML previews.
 - `vite.config.js` — development proxy, including the secure Codespaces preview route.
 - `.devcontainer/devcontainer.json` — GitHub Codespaces environment.
 - `.github/workflows/build.yml` — automated checks and Windows installer packaging.
