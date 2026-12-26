@@ -18,7 +18,8 @@ const state = {
   engineOnline: null,
   localAIOnline: false,
   localModels: [],
-  tab: 'workspace'
+  tab: 'workspace',
+  previewDiagnostics: []
 };
 
 // Keep connection details across a page refresh in this browser tab only.
@@ -110,6 +111,8 @@ function activityView() {
 }
 
 function bind() {
+  window.removeEventListener('message', handlePreviewMessage);
+  window.addEventListener('message', handlePreviewMessage);
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); }));
   document.querySelector('#settings-shortcut')?.addEventListener('click', () => { state.tab = 'settings'; render(); });
   document.querySelector('#open-settings')?.addEventListener('click', () => { state.tab = 'settings'; render(); });
@@ -133,6 +136,8 @@ function bind() {
     try {
       const frame = document.querySelector('#sandbox-preview');
       const stage = document.querySelector('#preview-stage');
+      state.previewDiagnostics = [];
+      updatePreviewDiagnostics('Preview started. Runtime errors and console warnings will appear here.');
       frame.srcdoc = buildSandboxedPreviewDocument(item.content);
       stage.hidden = false;
       stage.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -145,6 +150,7 @@ function bind() {
   document.querySelector('#close-preview')?.addEventListener('click', () => {
     const frame = document.querySelector('#sandbox-preview');
     if (frame) { frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; }
+    state.previewDiagnostics = [];
     const stage = document.querySelector('#preview-stage');
     if (stage) stage.hidden = true;
   });
@@ -239,6 +245,23 @@ async function downloadModel() {
   finally{button.disabled=false;}
 }
 
+function updatePreviewDiagnostics(fallback) {
+  const output = document.querySelector('#preview-diagnostics');
+  if (!output) return;
+  output.textContent = state.previewDiagnostics.length
+    ? state.previewDiagnostics.map(item => '[' + item.kind.toUpperCase() + '] ' + item.message).join('\\n')
+    : (fallback || 'No runtime errors or warnings reported.');
+}
+
+function handlePreviewMessage(event) {
+  const frame = document.querySelector('#sandbox-preview');
+  if (!frame || event.source !== frame.contentWindow || !event.data || event.data.__popcornPreview !== true) return;
+  const kind = ['error','warn'].includes(event.data.kind) ? event.data.kind : 'error';
+  const message = typeof event.data.message === 'string' ? event.data.message.slice(0,600) : 'Unspecified preview diagnostic';
+  if (state.previewDiagnostics.length < 30) state.previewDiagnostics.push({kind,message});
+  updatePreviewDiagnostics();
+}
+
 function resultView() {
   if (!state.latestResult) return '';
   const result = state.latestResult;
@@ -248,7 +271,7 @@ function resultView() {
     <div class="preview-controls">
       <div><b>Isolated HTML preview</b><small>Runs in a sandboxed frame with no parent-page access and network requests blocked. Local asset files are not bundled yet.</small></div>
       <div class="preview-buttons">${htmlFiles.map(({item,index})=>'<button class="secondary-btn" data-preview-index="'+index+'">Preview '+esc(item.path)+'</button>').join('')}</div>
-      <div id="preview-stage" class="preview-stage" hidden><div class="preview-toolbar"><span>UNTRUSTED PROJECT PREVIEW · ISOLATED</span><button class="secondary-btn" id="close-preview">Close preview</button></div><iframe id="sandbox-preview" title="Isolated proposed HTML preview" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe></div>
+      <div id="preview-stage" class="preview-stage" hidden><div class="preview-toolbar"><span>UNTRUSTED PROJECT PREVIEW · ISOLATED</span><button class="secondary-btn" id="close-preview">Close preview</button></div><iframe id="sandbox-preview" title="Isolated proposed HTML preview" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe><div class="preview-diagnostics"><b>RUNTIME DIAGNOSTICS</b><pre id="preview-diagnostics" aria-live="polite">No preview running.</pre></div></div>
     </div>` : '';
   const proposals = proposalItems.map((item, index) => `
     <details class="proposal"><summary><b>${esc(item.path)}</b><span>${item.baseSha ? 'UPDATE' : 'NEW FILE'} · REVIEW ${index + 1}</span></summary>

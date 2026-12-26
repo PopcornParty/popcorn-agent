@@ -35,3 +35,7 @@
 .preview-toolbar span{font:8px 'DM Mono';letter-spacing:1px;color:#dca18f}
 .preview-stage iframe{display:block;width:100%;height:560px;border:0;background:#fff}
 @media(max-width:620px){.preview-stage iframe{height:430px}.preview-toolbar{align-items:flex-start;flex-direction:column}}
+
+.preview-diagnostics{border-top:1px solid #303135;padding:11px 13px;background:#151619}
+.preview-diagnostics b{display:block;color:#a9a09e;font:8px 'DM Mono';letter-spacing:1px;margin-bottom:8px}
+.preview-diagnostics pre{margin:0;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#b8c9bd;font:10px/1.6 ui-monospace,monospace}

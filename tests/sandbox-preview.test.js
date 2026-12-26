@@ -46,3 +46,21 @@ test('preview only permits Three.js package scripts from the two approved CDNs',
   assert.ok(result.includes('https://unpkg.com/three@*/'));
   assert.equal(result.includes('https://evil.example'),false);
 });
+
+test('preview injects runtime diagnostics after CSP and before project scripts', () => {
+  const result = buildSandboxedPreviewDocument('<script>throw new Error("game broke")</script>');
+  const policyIndex = result.indexOf('Content-Security-Policy');
+  const diagnosticsIndex = result.indexOf('__popcornPreview');
+  const projectScriptIndex = result.indexOf('throw new Error');
+  assert.ok(policyIndex >= 0 && policyIndex < diagnosticsIndex);
+  assert.ok(diagnosticsIndex < projectScriptIndex);
+  assert.ok(result.includes("unhandledrejection"));
+  assert.ok(result.includes("console[kind]"));
+});
+
+test('preview diagnostics are bounded and do not enable network access', () => {
+  const result = buildSandboxedPreviewDocument('<canvas></canvas>');
+  assert.ok(result.includes('sent>=30'));
+  assert.ok(result.includes("connect-src 'none'"));
+  assert.ok(result.includes("default-src 'none'"));
+});
