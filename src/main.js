@@ -129,7 +129,7 @@ function bind() {
   document.querySelectorAll('[data-preview-index]').forEach(button => button.addEventListener('click', () => {
     const index = Number(button.dataset.previewIndex);
     const item = state.latestResult?.proposals?.[index];
-    if (!item || !/\\.html?$/i.test(item.path)) return;
+    if (!item || !/\.html?$/i.test(item.path)) return;
     try {
       const frame = document.querySelector('#sandbox-preview');
       const stage = document.querySelector('#preview-stage');
@@ -243,7 +243,7 @@ function resultView() {
   if (!state.latestResult) return '';
   const result = state.latestResult;
   const proposalItems = result.proposals || [];
-  const htmlFiles = proposalItems.map((item,index)=>({item,index})).filter(({item})=>/\\.html?$/i.test(item.path));
+  const htmlFiles = proposalItems.map((item,index)=>({item,index})).filter(({item})=>/\.html?$/i.test(item.path));
   const previewControls = htmlFiles.length ? `
     <div class="preview-controls">
       <div><b>Isolated HTML preview</b><small>Runs in a sandboxed frame with no parent-page access and network requests blocked. Local asset files are not bundled yet.</small></div>
