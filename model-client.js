@@ -15,7 +15,7 @@ export async function requestModel(base, model, messages, availableTools, option
     });
   } catch (error) {
     if (error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
-      throw new Error('The local model request timed out after ' + Math.round(timeoutMs / 1000) + ' seconds. Check that Ollama is running and responsive.');
+      throw new Error('The local model request timed out after ' + Math.max(1,Math.round(timeoutMs / 1000)) + ' seconds. Check that Ollama is running and responsive.');
     }
     throw new Error('Could not reach the local model. Check that Ollama is running at the configured address. ' + (error && error.message ? error.message : ''));
   }
