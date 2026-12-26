@@ -65,3 +65,41 @@ test('static validation enforces a combined project size limit', async () => {
   assert.equal(result.ok,false);
   assert.match(result.errors.join(' '),/Combined proposed file contents exceed/);
 });
+
+
+test('static validation rejects Windows case-insensitive path collisions', async () => {
+  const result = await validateProposals([
+    {path:'src/Game.js',content:'export const a = 1;'},
+    {path:'src/game.js',content:'export const b = 2;'}
+  ]);
+  assert.equal(result.ok,false);
+  assert.match(result.errors.join(' '),/Case-insensitive path collision/);
+});
+
+test('static validation rejects Windows reserved names and trailing dots', async () => {
+  const result = await validateProposals([
+    {path:'src/CON.txt',content:'reserved'},
+    {path:'src/trailing./file.js',content:'export {};'}
+  ]);
+  assert.equal(result.ok,false);
+  assert.match(result.errors.join(' '),/Windows-incompatible path segment/);
+});
+
+test('static validation rejects a path used as both a file and directory', async () => {
+  const result = await validateProposals([
+    {path:'src/engine',content:'file'},
+    {path:'src/engine/physics.js',content:'export {};'}
+  ]);
+  assert.equal(result.ok,false);
+  assert.match(result.errors.join(' '),/File\/directory path conflict/);
+});
+
+
+test('static validation rejects case collisions in parent directories', async () => {
+  const result = await validateProposals([
+    {path:'Assets/player.png',content:'image-a'},
+    {path:'assets/enemy.png',content:'image-b'}
+  ]);
+  assert.equal(result.ok,false);
+  assert.match(result.errors.join(' '),/Case-insensitive path collision/);
+});

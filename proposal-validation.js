@@ -16,6 +16,7 @@ export async function validateProposals(proposals, options = {}) {
   if (!Array.isArray(proposals)) return {ok:false,checked:0,errors:['Proposals must be an array.'],warnings};
   if (proposals.length > maxFiles) errors.push('Too many proposed files: maximum is ' + maxFiles + '.');
   const seen = new Set();
+  const seenWindows = new Map();
   const validItems = [];
   let totalChars = 0;
   for (const item of proposals) {
@@ -23,8 +24,9 @@ export async function validateProposals(proposals, options = {}) {
       errors.push('Invalid or unsafe proposed file path: ' + String(item && item.path));
       continue;
     }
-    if (item.path.split('/').some(part => !part || part === '.' || part === '..')) {
-      errors.push('Invalid path segment in proposed file path: ' + item.path);
+    const segments = item.path.split('/');
+    if (segments.some(part => !part || part === '.' || part === '..' || part.endsWith('.') || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\..*)?$/i.test(part))) {
+      errors.push('Invalid or Windows-incompatible path segment in proposed file path: ' + item.path);
       continue;
     }
     if (seen.has(item.path)) {
@@ -32,6 +34,19 @@ export async function validateProposals(proposals, options = {}) {
       continue;
     }
     seen.add(item.path);
+    const pathSegments = item.path.split('/');
+    let windowsCollision = false;
+    for (let index=0; index<pathSegments.length; index++) {
+      const prefix = pathSegments.slice(0,index+1).join('/');
+      const windowsKey = prefix.toLowerCase();
+      if (seenWindows.has(windowsKey) && seenWindows.get(windowsKey) !== prefix) {
+        errors.push('Case-insensitive path collision between ' + seenWindows.get(windowsKey) + ' and ' + prefix + '. Windows filesystems cannot keep both paths.');
+        windowsCollision = true;
+        break;
+      }
+      seenWindows.set(windowsKey,prefix);
+    }
+    if (windowsCollision) continue;
     if (typeof item.content !== 'string' || item.content.length === 0) {
       errors.push('Proposed file is empty or has no text content: ' + item.path);
       continue;
@@ -42,6 +57,13 @@ export async function validateProposals(proposals, options = {}) {
     }
     totalChars += item.content.length;
     validItems.push(item);
+  }
+  for (const current of seen) {
+    const segments = current.split('/');
+    for (let index=1; index<segments.length; index++) {
+      const parent = segments.slice(0,index).join('/');
+      if (seen.has(parent)) errors.push('File/directory path conflict: ' + parent + ' cannot be both a file and a parent directory of ' + current + '.');
+    }
   }
   if (totalChars > maxTotalChars) errors.push('Combined proposed file contents exceed the ' + maxTotalChars + ' character limit.');
   let tempDir = null;
