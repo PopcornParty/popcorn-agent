@@ -34,12 +34,19 @@ export async function validateProposals(proposals, options = {}) {
       continue;
     }
     seen.add(item.path);
-    const windowsKey = item.path.toLowerCase();
-    if (seenWindows.has(windowsKey)) {
-      errors.push('Case-insensitive path collision between ' + seenWindows.get(windowsKey) + ' and ' + item.path + '. Windows filesystems cannot keep both paths.');
-      continue;
+    const pathSegments = item.path.split('/');
+    let windowsCollision = false;
+    for (let index=0; index<pathSegments.length; index++) {
+      const prefix = pathSegments.slice(0,index+1).join('/');
+      const windowsKey = prefix.toLowerCase();
+      if (seenWindows.has(windowsKey) && seenWindows.get(windowsKey) !== prefix) {
+        errors.push('Case-insensitive path collision between ' + seenWindows.get(windowsKey) + ' and ' + prefix + '. Windows filesystems cannot keep both paths.');
+        windowsCollision = true;
+        break;
+      }
+      seenWindows.set(windowsKey,prefix);
     }
-    seenWindows.set(windowsKey,item.path);
+    if (windowsCollision) continue;
     if (typeof item.content !== 'string' || item.content.length === 0) {
       errors.push('Proposed file is empty or has no text content: ' + item.path);
       continue;
