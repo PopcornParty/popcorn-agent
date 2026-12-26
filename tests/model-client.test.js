@@ -30,7 +30,7 @@ test('model client turns a timeout into a useful Ollama error', async () => {
         options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
       })
     }),
-    /timed out after 0 seconds/
+    /timed out after 1 seconds/
   );
 });
 
