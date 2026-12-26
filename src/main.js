@@ -252,7 +252,7 @@ function resultView() {
       ${result.error ? '' : plan}
       ${validation}
       <div class="result-answer">${esc(result.error || result.answer || '')}</div>
-      ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · NOT APPLIED</div>' + proposals + '</div>' : ''}
+      ${proposals ? '<div class="proposal-list"><div class="panel-kicker">PROPOSED FILE CHANGES · ${result.proposals.length} FILES · NOT APPLIED</div>' + proposals + '</div>' : ''}
       ${result.applyError ? '<p class="apply-error">' + esc(result.applyError) + '</p>' : ''}
       ${applyControls}${applied}
       <p class="result-footnote">The agent now separates repository inspection and planning from implementation. It still cannot execute repository code in this version. Approved proposals are committed only to a new branch; your default branch is never changed.</p>
