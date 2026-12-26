@@ -17,8 +17,8 @@ function safePath(path, htmlPath) {
 }
 
 function attribute(tag, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = tag.match(new RegExp('\\b' + escaped + '\\s*=\\s*(?:"([^"]*)"|\\\'([^\\\']*)\\\'|([^\\s>]+))','i'));
+  const escaped = name.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+  const match = tag.match(new RegExp('\\b' + escaped + '\\s*=\\s*(?:"([^"]*)"|\\'([^\\']*)\\'|([^\\s>]+))','i'));
   return match ? (match[1] ?? match[2] ?? match[3] ?? '') : null;
 }
 
@@ -48,35 +48,35 @@ export function buildSandboxedPreviewDocument(html, files = [], htmlPath = 'inde
     return path ? assets.get(path) : undefined;
   };
   let body = html
-    .replace(/<!doctype\\b[^>]*>/gi,'')
-    .replace(/<\\/?(?:html|head|body)\\b[^>]*>/gi,'')
-    .replace(/<meta\\b[^>]*http-equiv\\s*=\\s*["']?refresh["']?[^>]*>/gi,'')
-    .replace(/<meta\\b[^>]*http-equiv\\s*=\\s*["']?content-security-policy["']?[^>]*>/gi,'')
-    .replace(/<base\\b[^>]*>/gi,'');
+    .replace(/<!doctype\b[^>]*>/gi,'')
+    .replace(/<\/?(?:html|head|body)\b[^>]*>/gi,'')
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/gi,'')
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi,'')
+    .replace(/<base\b[^>]*>/gi,'');
 
-  body = body.replace(/<link\\b[^>]*>/gi, tag => {
-    if (!/\\brel\\s*=\\s*["']?stylesheet/i.test(tag)) return tag;
+  body = body.replace(/<link\b[^>]*>/gi, tag => {
+    if (!/\brel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
     const href = attribute(tag,'href');
     const css = href && resolve(href);
-    return typeof css === 'string' ? '<style>' + css.replace(/<\\/style/gi,'<\\\\/style') + '</style>' : tag;
+    return typeof css === 'string' ? '<style>' + css.replace(/<\/style/gi,'<\\/style') + '</style>' : tag;
   });
-  body = body.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi, (whole, attrs, code) => {
+  body = body.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (whole, attrs) => {
     const src = attribute('<script ' + attrs + '>','src');
-    if (!src || /\\btype\\s*=\\s*["']?module/i.test(attrs)) return whole;
+    if (!src || /\btype\s*=\s*["']?module/i.test(attrs)) return whole;
     const local = resolve(src);
     if (typeof local !== 'string') return whole;
-    const safeCode = local.replace(/<\\/script/gi,'<\\\\/script');
-    const cleanAttrs = attrs.replace(/\\s+src\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s>]+)/i,'');
+    const safeCode = local.replace(/<\/script/gi,'<\\/script');
+    const cleanAttrs = attrs.replace(/\s+src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,'');
     return '<script' + cleanAttrs + '>' + safeCode + '</script>';
   });
-  body = body.replace(/<img\\b[^>]*>/gi, tag => {
+  body = body.replace(/<img\b[^>]*>/gi, tag => {
     const src = attribute(tag,'src');
     if (!src || /^(?:data:|blob:|https?:|#)/i.test(src)) return tag;
     const path = safePath(src,htmlPath);
     const content = path && assets.get(path);
     const dataUrl = path && typeof content === 'string' ? toDataUrl(path,content) : null;
     if (!dataUrl) return tag;
-    return tag.replace(/(\\bsrc\\s*=\\s*)(?:"[^"]*"|'[^']*'|[^\\s>]+)/i, '$1"' + dataUrl + '"');
+    return tag.replace(/(\bsrc\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '$1"' + dataUrl + '"');
   });
 
   const policy = '<meta http-equiv="Content-Security-Policy" content="' + PREVIEW_CSP + '">';
